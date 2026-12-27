@@ -1,29 +1,5 @@
-name: Spy Game Bot
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-
-jobs:
-  run-bot:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Get repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install requirements
-        run: pip install -r requirements.txt
-
       - name: Start Spy Game Bot
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          BOT_ADMINS: ${{ secrets.BOT_ADMINS }}
         run: python main.py
-BOT_ADMINS: ${{ secrets.BOT_ADMINS }}
