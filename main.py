@@ -4,7 +4,11 @@ import random
 import logging
 from collections import Counter
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import (
+    Update,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+)
 from telegram.ext import (
     Application,
     CommandHandler,
@@ -15,209 +19,87 @@ from telegram.ext import (
 logging.basicConfig(level=logging.INFO)
 TOKEN = os.getenv("BOT_TOKEN")
 
-MIN_PLAYERS = 3
-MAX_PLAYERS = 9
+GAMES = {
+    "roulette": ("🔫 Russian Roulette", 2, 2),
+    "spy": ("🕵️ Spy Game", 3, 9),
+    "poison": ("☠️ Poison Threat", 2, 12),
+    "ttt": ("❌ Tic-Tac-Toe", 2, 2),
+    "rps": ("✊ Rock Paper Scissors", 2, 2),
+    "treasure": ("🏴‍☠️ Hidden Treasure", 2, 12),
+    "space": ("🚀 Space Impostor", 4, 12),
+}
 
-started_users = set()
 games = {}
+started_users = set()
 
 WORDS = [
-    # Anime
-    ("Naruto", "Sasuke"), ("Gojo", "Geto"),
-    ("Luffy", "Zoro"), ("Ichigo", "Rukia"),
-    ("Goku", "Vegeta"), ("Light", "L"),
-    ("Tanjiro", "Zenitsu"), ("Eren", "Armin"),
-    ("Kakashi", "Obito"), ("Madara", "Hashirama"),
-    ("Itachi", "Shisui"), ("Minato", "Tobirama"),
-    ("Jiraiya", "Orochimaru"), ("Sakura", "Hinata"),
-    ("Nezuko", "Kanao"), ("Sukuna", "Mahito"),
-    ("Megumi", "Yuta"), ("Denji", "Aki"),
-    ("Power", "Makima"), ("Killua", "Gon"),
-    ("Hisoka", "Chrollo"), ("Natsu", "Gray"),
-    ("Asta", "Yuno"), ("Anya", "Yor"),
-    ("Levi", "Mikasa"), ("Shanks", "Mihawk"),
-    ("Ace", "Sabo"), ("Law", "Kid"),
-    ("Deku", "Bakugo"), ("Rimuru", "Milim"),
-    ("All Might", "Endeavor"), ("L", "Near"),
-
-    # Movies and superheroes
-    ("Batman", "Superman"), ("Iron Man", "Captain America"),
-    ("Spider-Man", "Deadpool"), ("Joker", "Riddler"),
-    ("Thor", "Loki"), ("Hulk", "Abomination"),
-    ("Flash", "Quicksilver"), ("Aquaman", "Namor"),
-    ("Harry Potter", "Ron Weasley"),
-    ("Hermione", "Luna"), ("Darth Vader", "Kylo Ren"),
-    ("Yoda", "Grogu"), ("Elsa", "Anna"),
-    ("Shrek", "Donkey"), ("Woody", "Buzz"),
-
-    # Food
-    ("Pizza", "Burger"), ("Pasta", "Noodles"),
-    ("Coffee", "Tea"), ("Milk", "Juice"),
-    ("Cake", "Cupcake"), ("Ice Cream", "Milkshake"),
-    ("Chocolate", "Candy"), ("Sandwich", "Burger"),
-    ("Dosa", "Idli"), ("Samosa", "Kachori"),
-    ("Biryani", "Pulao"), ("Mango", "Papaya"),
-    ("Apple", "Pear"), ("Banana", "Plantain"),
-    ("Orange", "Lemon"), ("Watermelon", "Muskmelon"),
-    ("Popcorn", "Nachos"), ("Pancake", "Waffle"),
-    ("Donut", "Bagel"), ("Honey", "Maple Syrup"),
-    ("Soup", "Stew"), ("Cheese", "Butter"),
-    ("Yogurt", "Ice Cream"), ("Coconut", "Pineapple"),
-    ("French Fries", "Potato Wedges"), ("Burger", "Hot Dog"),
-
-    # Animals
+    ("Naruto", "Sasuke"), ("Luffy", "Zoro"),
+    ("Gojo", "Geto"), ("Goku", "Vegeta"),
+    ("Ichigo", "Rukia"), ("Eren", "Armin"),
+    ("Minato", "Kakashi"), ("Madara", "Hashirama"),
+    ("Itachi", "Shisui"), ("Tanjiro", "Zenitsu"),
+    ("Batman", "Superman"), ("Iron Man", "Thor"),
+    ("Pizza", "Burger"), ("Coffee", "Tea"),
     ("Lion", "Tiger"), ("Cat", "Dog"),
-    ("Wolf", "Fox"), ("Eagle", "Hawk"),
-    ("Shark", "Dolphin"), ("Whale", "Octopus"),
-    ("Snake", "Lizard"), ("Crocodile", "Alligator"),
-    ("Butterfly", "Moth"), ("Penguin", "Panda"),
-    ("Horse", "Donkey"), ("Rabbit", "Hare"),
-    ("Deer", "Antelope"), ("Camel", "Llama"),
-    ("Frog", "Toad"), ("Bee", "Wasp"),
-    ("Owl", "Bat"), ("Peacock", "Parrot"),
-    ("Elephant", "Rhino"), ("Giraffe", "Zebra"),
-    ("Chicken", "Duck"), ("Goat", "Sheep"),
-    ("Mouse", "Rat"), ("Seal", "Sea Lion"),
-    ("Turtle", "Tortoise"), ("Leopard", "Cheetah"),
-
-    # Countries and places
-    ("India", "Pakistan"), ("Japan", "China"),
-    ("France", "Italy"), ("Germany", "Austria"),
-    ("Brazil", "Argentina"), ("Canada", "USA"),
-    ("England", "Scotland"), ("Nepal", "Bhutan"),
-    ("Egypt", "Greece"), ("Australia", "New Zealand"),
-    ("Delhi", "Mumbai"), ("Ahmedabad", "Surat"),
-    ("Tokyo", "Seoul"), ("London", "Paris"),
-    ("Dubai", "Abu Dhabi"), ("New York", "Los Angeles"),
-    ("Goa", "Kerala"), ("Rajasthan", "Gujarat"),
-    ("Mount Everest", "K2"), ("Sahara", "Gobi"),
-
-    # Sports
-    ("Football", "Basketball"), ("Cricket", "Baseball"),
-    ("Tennis", "Badminton"), ("Hockey", "Rugby"),
-    ("Swimming", "Diving"), ("Boxing", "Wrestling"),
-    ("Chess", "Ludo"), ("Volleyball", "Handball"),
-    ("Formula 1", "MotoGP"), ("Golf", "Mini Golf"),
-    ("Olympics", "Asian Games"), ("Goalkeeper", "Defender"),
-    ("Referee", "Umpire"), ("Stadium", "Arena"),
-    ("Bat", "Racket"), ("Skating", "Skiing"),
-
-    # Technology
-    ("Mobile", "Tablet"), ("Laptop", "Computer"),
-    ("Instagram", "Snapchat"), ("YouTube", "Netflix"),
-    ("Telegram", "WhatsApp"), ("Keyboard", "Mouse"),
-    ("Camera", "Binoculars"), ("Headphones", "Speakers"),
-    ("Clock", "Watch"), ("Printer", "Scanner"),
-    ("Google", "Bing"), ("Chrome", "Firefox"),
-    ("Android", "iOS"), ("WiFi", "Bluetooth"),
-    ("USB", "Memory Card"), ("Robot", "Android"),
-    ("Drone", "Helicopter"), ("Microphone", "Megaphone"),
-    ("Projector", "Television"), ("Charger", "Power Bank"),
-
-    # Professions
+    ("Japan", "China"), ("India", "Nepal"),
+    ("Football", "Basketball"), ("Chess", "Ludo"),
     ("Doctor", "Nurse"), ("Teacher", "Professor"),
-    ("Police", "Detective"), ("Pilot", "Captain"),
-    ("Chef", "Waiter"), ("Artist", "Painter"),
-    ("Singer", "Musician"), ("Actor", "Director"),
-    ("Scientist", "Researcher"), ("Lawyer", "Judge"),
-    ("Farmer", "Gardener"), ("Engineer", "Architect"),
-    ("Photographer", "Cameraman"), ("Journalist", "Reporter"),
-    ("Firefighter", "Paramedic"), ("Astronaut", "Pilot"),
-    ("Tailor", "Fashion Designer"), ("Mechanic", "Electrician"),
-    ("Librarian", "Author"), ("Security Guard", "Bodyguard"),
-
-    # Nature
-    ("Sun", "Moon"), ("Earth", "Mars"),
-    ("Star", "Planet"), ("Ocean", "River"),
-    ("Mountain", "Hill"), ("Forest", "Jungle"),
-    ("Desert", "Beach"), ("Rain", "Snow"),
-    ("Thunder", "Lightning"), ("Summer", "Winter"),
-    ("Spring", "Autumn"), ("Cloud", "Fog"),
-    ("Volcano", "Earthquake"), ("Lake", "Pond"),
-    ("Waterfall", "Fountain"), ("Flower", "Leaf"),
-    ("Rose", "Tulip"), ("Cactus", "Bamboo"),
-    ("Storm", "Hurricane"), ("Ice", "Steam"),
-
-    # Everyday objects
+    ("Ocean", "River"), ("Sun", "Moon"),
+    ("Laptop", "Computer"), ("Telegram", "WhatsApp"),
+    ("Train", "Metro"), ("Car", "Bus"),
+    ("Dragon", "Phoenix"), ("Vampire", "Werewolf"),
+    ("King", "Queen"), ("Pirate", "Ninja"),
+    ("Apple", "Pear"), ("Mango", "Papaya"),
+    ("Shark", "Dolphin"), ("Eagle", "Hawk"),
+    ("School", "College"), ("Hotel", "Restaurant"),
     ("Pencil", "Pen"), ("Book", "Notebook"),
-    ("Chair", "Sofa"), ("Bed", "Sofa"),
-    ("Mirror", "Window"), ("Door", "Gate"),
-    ("Bottle", "Jar"), ("Cup", "Mug"),
-    ("Plate", "Bowl"), ("Spoon", "Fork"),
-    ("Knife", "Scissors"), ("Umbrella", "Raincoat"),
-    ("Wallet", "Purse"), ("Shoes", "Slippers"),
-    ("Shirt", "Jacket"), ("Glasses", "Sunglasses"),
-    ("Comb", "Brush"), ("Towel", "Blanket"),
-    ("Fan", "Air Conditioner"), ("Key", "Lock"),
-
-    # Transport and buildings
-    ("Car", "Bus"), ("Train", "Metro"),
-    ("Airplane", "Helicopter"), ("Ship", "Submarine"),
-    ("Bicycle", "Motorcycle"), ("Hospital", "Clinic"),
-    ("Airport", "Railway Station"), ("Hotel", "Restaurant"),
-    ("Library", "Bookstore"), ("Museum", "Art Gallery"),
-    ("Castle", "Palace"), ("School", "College"),
-    ("Temple", "Church"), ("Bridge", "Tunnel"),
-    ("Taxi", "Auto Rickshaw"), ("Truck", "Van"),
-    ("Boat", "Ferry"), ("Elevator", "Escalator"),
-    ("Stadium", "Gym"), ("Cinema", "Theatre"),
-
-    # Fantasy
-    ("King", "Queen"), ("Prince", "Princess"),
-    ("Sword", "Dagger"), ("Shield", "Armor"),
-    ("Crown", "Throne"), ("Pirate", "Ninja"),
-    ("Spy", "Detective"), ("Vampire", "Werewolf"),
-    ("Ghost", "Zombie"), ("Magic", "Science"),
-    ("Dragon", "Phoenix"), ("Wizard", "Witch"),
-    ("Fairy", "Elf"), ("Giant", "Troll"),
-    ("Mermaid", "Siren"), ("Treasure", "Gold"),
-    ("Map", "Compass"), ("Rocket", "Satellite"),
-    ("Kingdom", "Empire"), ("Castle", "Fortress"),
-
-    # General concepts
-    ("Dream", "Nightmare"), ("Secret", "Mystery"),
-    ("Friend", "Enemy"), ("Truth", "Lie"),
-    ("Silence", "Noise"), ("Freedom", "Justice"),
-    ("Luck", "Destiny"), ("War", "Battle"),
-    ("Love", "Friendship"), ("Fear", "Surprise"),
-    ("Day", "Night"), ("Morning", "Evening"),
-    ("Question", "Answer"), ("Past", "Future"),
-    ("Success", "Victory"), ("Rich", "Famous"),
+    ("Winter", "Summer"), ("Rain", "Snow"),
+    ("Rose", "Tulip"), ("Wolf", "Fox"),
+    ("YouTube", "Netflix"), ("Android", "iOS"),
+    ("Samosa", "Kachori"), ("Dosa", "Idli"),
+    ("Biryani", "Pulao"), ("Airport", "Station"),
+    ("Camera", "Binoculars"), ("Clock", "Watch"),
+    ("Ghost", "Zombie"), ("Wizard", "Witch"),
+    ("Sword", "Dagger"), ("Castle", "Palace"),
+    ("River", "Lake"), ("Mountain", "Hill"),
+    ("Guitar", "Piano"), ("Singer", "Dancer"),
+    ("Rocket", "Satellite"), ("Robot", "Android"),
+    ("Crocodile", "Alligator"), ("Rabbit", "Hare"),
+    ("Butterfly", "Moth"), ("Penguin", "Panda"),
+    ("Milk", "Juice"), ("Cake", "Cupcake"),
+    ("Chocolate", "Candy"), ("Pasta", "Noodles"),
+    ("New York", "London"), ("Paris", "Rome"),
+    ("Google", "Bing"), ("Instagram", "Snapchat"),
+    ("Keyboard", "Mouse"), ("Headphones", "Speakers"),
     ("Fire", "Smoke"), ("Gold", "Silver"),
-    ("Diamond", "Ruby"), ("Password", "Username"),
-
-    # More everyday words
-    ("Toothbrush", "Toothpaste"), ("Soap", "Shampoo"),
-    ("Pillow", "Cushion"), ("Curtain", "Blind"),
-    ("Refrigerator", "Freezer"), ("Oven", "Microwave"),
-    ("Washing Machine", "Dishwasher"), ("Stairs", "Ladder"),
-    ("Calendar", "Diary"), ("Newspaper", "Magazine"),
-    ("Ticket", "Passport"), ("Bank", "ATM"),
-    ("Market", "Shopping Mall"), ("Park", "Garden"),
-    ("Pool", "Pond"), ("Tent", "Hotel"),
-    ("Campfire", "Bonfire"), ("Ring", "Bracelet"),
-    ("Necklace", "Chain"), ("Helmet", "Cap"),
-    ("Gloves", "Socks"), ("Belt", "Tie"),
-    ("Remote", "Controller"), ("Battery", "Charger"),
-    ("Globe", "Map"), ("Bin", "Basket"),
-    ("Stove", "Grill"), ("Paint", "Ink"),
-    ("Glue", "Tape"),
+    ("Dream", "Nightmare"), ("Truth", "Lie"),
+    ("Friend", "Enemy"), ("Day", "Night"),
 ]
 
 
-def player_name(user):
+def name(user):
     return user.first_name or user.username or str(user.id)
 
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
+def get_game(chat_id):
+    return games.get(chat_id)
 
+
+def player_list(game):
+    return list(game["players"].keys())
+
+
+def is_group(update):
+    return update.effective_chat.type in ("group", "supergroup")
+
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_chat.type == "private":
-        started_users.add(user.id)
+        started_users.add(update.effective_user.id)
         await update.message.reply_text(
-            "🕵️ WELCOME TO SPY GAME!\n\n"
+            "🤖 WELCOME TO VEGAPUNK CHALLENGE ARENA!\n\n"
             "You are ready to play.\n"
-            "Return to your group and use /join.\n\n"
+            "Return to your group and use /challenge.\n\n"
             "Use /help for commands."
         )
     else:
@@ -228,347 +110,937 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "🕵️ SPY GAME COMMANDS\n\n"
-        "/spy - Create a game\n"
-        "/join - Join the game\n"
-        "/leave - Leave the lobby\n"
+        "🎮 CHALLENGE ARENA COMMANDS\n\n"
+        "/challenge - Open game menu\n"
+        "/games - Show all games\n"
         "/players - Show players\n"
-        "/startgame - Deal secret words\n"
-        "/vote - Open voting\n"
-        "/endgame - End the game\n\n"
-        "Minimum players: 3\n"
-        "Maximum players: 9\n"
-        "Spies per round: 1\n\n"
-        "Every player must privately send /start."
+        "/cancel - Cancel current game\n"
+        "/help - Show instructions\n\n"
+        "Select games using the buttons!"
     )
 
 
-async def create_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat_id = update.effective_chat.id
+async def games_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    message = "🎮 AVAILABLE GAMES\n\n"
+    for title, minimum, maximum in GAMES.values():
+        message += f"{title}\nPlayers: {minimum}-{maximum}\n\n"
+    await update.message.reply_text(message)
 
-    if chat_id in games:
-        await update.message.reply_text("A game already exists! Use /join.")
+
+async def challenge(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_group(update):
+        await update.message.reply_text(
+            "Add me to a group to start playing!"
+        )
         return
 
-    games[chat_id] = {
-        "players": {},
-        "phase": "lobby",
-        "spy": None,
-        "votes": {},
-        "words": None,
-    }
+    keyboard = []
+    for key, (title, minimum, maximum) in GAMES.items():
+        keyboard.append([
+            InlineKeyboardButton(
+                f"{title} ({minimum}-{maximum})",
+                callback_data=f"choose:{key}"
+            )
+        ])
 
     await update.message.reply_text(
-        "🕵️ SPY GAME CREATED!\n\n"
-        "Use /join to enter.\n"
-        "Minimum: 3 players\n"
-        "Maximum: 9 players"
+        "🎮 VEGAPUNK CHALLENGE ARENA\n\n"
+        "Choose your game below!",
+        reply_markup=InlineKeyboardMarkup(keyboard)
     )
 
 
-async def join_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat_id = update.effective_chat.id
-    user = update.effective_user
+async def choose_game(query, context, key):
+    chat_id = query.message.chat_id
+    user = query.from_user
 
-    if chat_id not in games:
-        await update.message.reply_text("Create a game first using /spy.")
+    if key not in GAMES:
+        await query.answer("Unknown game!", show_alert=True)
         return
 
-    game = games[chat_id]
-
-    if game["phase"] != "lobby":
-        await update.message.reply_text("The game has already started.")
+    if chat_id in games:
+        await query.answer(
+            "A game is already active in this group!",
+            show_alert=True
+        )
         return
 
     if user.id not in started_users:
-        await update.message.reply_text(
-            "Open my private chat and send /start first."
+        await query.answer(
+            "Send /start to me in private first!",
+            show_alert=True
+        )
+        return
+
+    title, minimum, maximum = GAMES[key]
+
+    games[chat_id] = {
+        "type": key,
+        "title": title,
+        "creator": user.id,
+        "players": {user.id: name(user)},
+        "phase": "lobby",
+        "votes": {},
+        "moves": {},
+        "turn": 0,
+        "round": 0,
+        "used": [],
+        "tasks": set(),
+    }
+
+    await query.answer("Game selected!")
+
+    keyboard = [
+        [InlineKeyboardButton("➕ Join Game", callback_data="join")],
+        [InlineKeyboardButton("▶️ Start Game", callback_data="begin")],
+        [InlineKeyboardButton("❌ Cancel", callback_data="cancel")],
+    ]
+
+    await query.edit_message_text(
+        f"🎮 {title}\n\n"
+        f"👤 Host: {name(user)}\n"
+        f"👥 Players: 1/{maximum}\n"
+        f"Minimum required: {minimum}\n\n"
+        "Players can join using the button below!",
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
+
+async def join_game(query):
+    chat_id = query.message.chat_id
+    user = query.from_user
+    game = get_game(chat_id)
+
+    if not game or game["phase"] != "lobby":
+        await query.answer("No open lobby!", show_alert=True)
+        return
+
+    if user.id not in started_users:
+        await query.answer(
+            "Send /start to the bot privately first!",
+            show_alert=True
         )
         return
 
     if user.id in game["players"]:
-        await update.message.reply_text("You already joined!")
+        await query.answer("You already joined!", show_alert=True)
         return
 
-    if len(game["players"]) >= MAX_PLAYERS:
-        await update.message.reply_text(
-            "❌ Game is full! Maximum 9 players."
-        )
+    _, _, maximum = GAMES[game["type"]]
+
+    if len(game["players"]) >= maximum:
+        await query.answer("Game is full!", show_alert=True)
         return
 
-    game["players"][user.id] = player_name(user)
+    game["players"][user.id] = name(user)
+    await query.answer("You joined the game!")
 
-    await update.message.reply_text(
-        f"✅ {player_name(user)} joined!\n"
-        f"Players: {len(game['players'])}/{MAX_PLAYERS}"
+    await update_lobby(query)
+
+
+async def update_lobby(query):
+    game = get_game(query.message.chat_id)
+    if not game:
+        return
+
+    minimum = GAMES[game["type"]][1]
+    maximum = GAMES[game["type"]][2]
+
+    keyboard = [
+        [InlineKeyboardButton("➕ Join Game", callback_data="join")],
+        [InlineKeyboardButton("▶️ Start Game", callback_data="begin")],
+        [InlineKeyboardButton("❌ Cancel", callback_data="cancel")],
+    ]
+
+    message = (
+        f"🎮 {game['title']}\n\n"
+        f"👥 Players: {len(game['players'])}/{maximum}\n"
+        f"Minimum required: {minimum}\n\n"
+        "👤 Joined players:\n"
+    )
+
+    for i, player in enumerate(game["players"].values(), 1):
+        message += f"{i}. {player}\n"
+
+    await query.edit_message_text(
+        message,
+        reply_markup=InlineKeyboardMarkup(keyboard)
     )
 
 
-async def leave_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat_id = update.effective_chat.id
-    user_id = update.effective_user.id
+async def begin_game(query, context):
+    chat_id = query.message.chat_id
+    game = get_game(chat_id)
 
-    if chat_id not in games:
-        await update.message.reply_text("There is no active game.")
+    if not game or game["phase"] != "lobby":
+        await query.answer("No open lobby!", show_alert=True)
         return
 
-    game = games[chat_id]
-
-    if game["phase"] != "lobby":
-        await update.message.reply_text("You cannot leave after the game starts.")
+    if query.from_user.id != game["creator"]:
+        await query.answer("Only the host can start!", show_alert=True)
         return
 
-    if user_id not in game["players"]:
-        await update.message.reply_text("You are not in the game.")
-        return
+    players = player_list(game)
+    key = game["type"]
+    minimum = GAMES[key][1]
 
-    del game["players"][user_id]
-    await update.message.reply_text("You left the game.")
-
-
-async def show_players(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat_id = update.effective_chat.id
-
-    if chat_id not in games:
-        await update.message.reply_text("No game exists. Use /spy.")
-        return
-
-    players = games[chat_id]["players"]
-
-    if not players:
-        await update.message.reply_text("No players have joined yet.")
-        return
-
-    message = "👥 SPY GAME PLAYERS\n\n"
-
-    for number, name in enumerate(players.values(), 1):
-        message += f"{number}. {name}\n"
-
-    message += f"\nTotal: {len(players)}/{MAX_PLAYERS}"
-    await update.message.reply_text(message)
-
-
-async def start_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat_id = update.effective_chat.id
-
-    if chat_id not in games:
-        await update.message.reply_text("Create a game first using /spy.")
-        return
-
-    game = games[chat_id]
-
-    if game["phase"] != "lobby":
-        await update.message.reply_text("The game has already started.")
-        return
-
-    players = list(game["players"].keys())
-
-    if len(players) < MIN_PLAYERS:
-        await update.message.reply_text(
-            f"❌ Minimum {MIN_PLAYERS} players required.\n"
-            f"Current players: {len(players)}"
+    if len(players) < minimum:
+        await query.answer(
+            f"Need at least {minimum} players!",
+            show_alert=True
         )
         return
 
-    spy_id = random.choice(players)
-    normal_word, spy_word = random.choice(WORDS)
+    game["phase"] = "playing"
+    await query.answer("Game started!")
+
+    if key == "spy":
+        await start_spy(query, context)
+    elif key == "poison":
+        await start_poison(query, context)
+    elif key == "space":
+        await start_space(query, context)
+    elif key == "ttt":
+        await start_ttt(query)
+    elif key == "rps":
+        await start_rps(query)
+    elif key == "roulette":
+        await start_roulette(query)
+    elif key == "treasure":
+        await start_treasure(query)
+
+
+async def start_spy(query, context):
+    chat_id = query.message.chat_id
+    game = games[chat_id]
+    players = player_list(game)
+
+    spy = random.choice(players)
+    normal, different = random.choice(WORDS)
 
     failed = []
 
     for user_id in players:
-        word = spy_word if user_id == spy_id else normal_word
-
+        word = different if user_id == spy else normal
         try:
             await context.bot.send_message(
-                chat_id=user_id,
-                text=(
-                    "🕵️ SPY GAME — YOUR SECRET WORD\n\n"
-                    f"🔐 YOUR WORD: {word}\n\n"
-                    "Keep your word secret!"
-                ),
+                user_id,
+                f"🕵️ SPY GAME\n\n"
+                f"🔐 YOUR SECRET WORD: {word}\n\n"
+                "Keep it secret!"
             )
         except Exception:
             failed.append(game["players"][user_id])
 
     if failed:
-        await update.message.reply_text(
-            "❌ Could not privately message:\n"
-            + "\n".join(failed)
-            + "\n\nAsk them to send /start to the bot. "
-              "Then create a new game."
-        )
         games.pop(chat_id, None)
+        await query.message.reply_text(
+            "❌ Could not DM these players:\n"
+            + "\n".join(failed)
+            + "\n\nAsk them to send /start and create a new game."
+        )
         return
 
-    game["spy"] = spy_id
-    game["words"] = (normal_word, spy_word)
-    game["phase"] = "playing"
+    game["spy"] = spy
+    game["words"] = (normal, different)
 
-    await update.message.reply_text(
-        "🔥 GAME STARTED!\n\n"
+    await query.message.reply_text(
+        "🕵️ SPY GAME STARTED!\n\n"
         "Secret words have been sent privately.\n"
-        "Discuss in the group and find the spy!\n\n"
+        "Discuss and find the spy!\n\n"
         "Use /vote when ready."
+    )
+
+
+async def start_poison(query, context):
+    chat_id = query.message.chat_id
+    game = games[chat_id]
+    players = player_list(game)
+    poisoner = random.choice(players)
+
+    try:
+        await context.bot.send_message(
+            poisoner,
+            "☠️ POISON THREAT\n\n"
+            "You secretly hold the poison card!\n"
+            "Keep your identity hidden."
+        )
+    except Exception:
+        games.pop(chat_id, None)
+        await query.message.reply_text(
+            "A private message failed. Ask everyone to send /start."
+        )
+        return
+
+    game["poisoner"] = poisoner
+    await query.message.reply_text(
+        "☠️ POISON THREAT STARTED!\n\n"
+        "One player secretly holds the poison card.\n"
+        "Discuss and find them!\n\n"
+        "Use /vote to accuse someone."
+    )
+
+
+async def start_space(query, context):
+    chat_id = query.message.chat_id
+    game = games[chat_id]
+    players = player_list(game)
+    impostor = random.choice(players)
+
+    failed = []
+
+    for user_id in players:
+        role = "🚨 IMPOSTOR" if user_id == impostor else "🧑‍🚀 CREWMATE"
+        try:
+            await context.bot.send_message(
+                user_id,
+                f"🚀 SPACE IMPOSTOR\n\n"
+                f"Your secret role: {role}\n\n"
+                "Keep your role secret!"
+            )
+        except Exception:
+            failed.append(game["players"][user_id])
+
+    if failed:
+        games.pop(chat_id, None)
+        await query.message.reply_text(
+            "Could not DM: " + ", ".join(failed)
+            + "\nAsk them to send /start and create a new game."
+        )
+        return
+
+    game["impostor"] = impostor
+    game["phase"] = "tasks"
+
+    keyboard = [[
+        InlineKeyboardButton("🔧 Complete Task", callback_data="task")
+    ], [
+        InlineKeyboardButton("🗳️ Emergency Meeting", callback_data="meeting")
+    ]]
+
+    await query.message.reply_text(
+        "🚀 SPACE IMPOSTOR STARTED!\n\n"
+        "Crewmates: complete your tasks!\n"
+        "Impostor: blend in and avoid suspicion.\n\n"
+        "Crewmates must complete 2 tasks each.\n"
+        "Use the buttons below!",
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
+
+async def start_roulette(query):
+    chat_id = query.message.chat_id
+    game = games[chat_id]
+    game["turn"] = 0
+    game["used"] = []
+    game["danger"] = random.randint(1, 6)
+
+    await roulette_turn(query.message, chat_id)
+
+
+async def roulette_turn(message, chat_id):
+    game = games.get(chat_id)
+    if not game:
+        return
+
+    players = player_list(game)
+    current = players[game["turn"] % len(players)]
+
+    keyboard = [[
+        InlineKeyboardButton(
+            f"🎴 Card {i}",
+            callback_data=f"card:{i}"
+        )
+        for i in range(1, 7) if i not in game["used"]
+    ]]
+
+    await message.reply_text(
+        f"🔫 VIRTUAL ROULETTE\n\n"
+        f"Current turn: {game['players'][current]}\n"
+        "Choose one mystery card.\n"
+        "One card is the losing card!",
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
+
+async def pick_card(query):
+    chat_id = query.message.chat_id
+    game = get_game(chat_id)
+
+    if not game or game["phase"] != "playing":
+        await query.answer("Game is not active!")
+        return
+
+    players = player_list(game)
+    current = players[game["turn"] % len(players)]
+
+    if query.from_user.id != current:
+        await query.answer("Wait for your turn!", show_alert=True)
+        return
+
+    card = int(query.data.split(":")[1])
+
+    if card in game["used"]:
+        await query.answer("This card was already picked!")
+        return
+
+    game["used"].append(card)
+    await query.answer("Card selected!")
+
+    if card == game["danger"]:
+        loser = game["players"][current]
+        winner = game["players"][
+            players[(game["turn"] + 1) % len(players)]
+        ]
+        game["phase"] = "finished"
+        await query.message.reply_text(
+            f"🎴 Card {card} was the losing card!\n\n"
+            f"🏆 Winner: {winner}\n"
+            f"❌ Lost this round: {loser}"
+        )
+        return
+
+    if len(game["used"]) == 6:
+        game["phase"] = "finished"
+        await query.message.reply_text(
+            "🎉 All cards were safe!\n"
+            "The round ended in a draw."
+        )
+        return
+
+    game["turn"] += 1
+    await roulette_turn(query.message, chat_id)
+
+
+async def start_treasure(query):
+    chat_id = query.message.chat_id
+    game = games[chat_id]
+    game["treasure"] = random.randint(1, 12)
+    game["used"] = []
+    game["turn"] = 0
+
+    await treasure_turn(query.message, chat_id)
+
+
+async def treasure_turn(message, chat_id):
+    game = get_game(chat_id)
+    if not game:
+        return
+
+    players = player_list(game)
+    current = players[game["turn"] % len(players)]
+
+    available = [
+        i for i in range(1, 13)
+        if i not in game["used"]
+    ]
+
+    keyboard = []
+    for start in range(0, len(available), 4):
+        keyboard.append([
+            InlineKeyboardButton(
+                f"📦 {i}",
+                callback_data=f"treasure:{i}"
+            )
+            for i in available[start:start + 4]
+        ])
+
+    await message.reply_text(
+        f"🏴‍☠️ HIDDEN TREASURE\n\n"
+        f"Turn: {game['players'][current]}\n"
+        "Choose a hidden box!",
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
+
+async def pick_treasure(query):
+    chat_id = query.message.chat_id
+    game = get_game(chat_id)
+
+    if not game or game["phase"] != "playing":
+        await query.answer("Game ended!")
+        return
+
+    players = player_list(game)
+    current = players[game["turn"] % len(players)]
+    box = int(query.data.split(":")[1])
+
+    if query.from_user.id != current:
+        await query.answer("Wait for your turn!", show_alert=True)
+        return
+
+    if box in game["used"]:
+        await query.answer("Already opened!")
+        return
+
+    game["used"].append(box)
+    await query.answer("Box opened!")
+
+    if box == game["treasure"]:
+        game["phase"] = "finished"
+        await query.message.reply_text(
+            f"💎 TREASURE FOUND!\n\n"
+            f"🏆 Winner: {game['players'][current]}"
+        )
+        return
+
+    await query.message.reply_text(
+        f"📦 Box {box} was empty!"
+    )
+
+    if len(game["used"]) == 12:
+        game["phase"] = "finished"
+        await query.message.reply_text("No treasure found! Draw!")
+        return
+
+    game["turn"] += 1
+    await treasure_turn(query.message, chat_id)
+
+
+async def start_ttt(query):
+    chat_id = query.message.chat_id
+    game = games[chat_id]
+    game["board"] = [" "] * 9
+    game["turn"] = 0
+    game["symbols"] = {
+        player_list(game)[0]: "❌",
+        player_list(game)[1]: "⭕",
+    }
+    await show_board(query.message, chat_id)
+
+
+async def show_board(message, chat_id):
+    game = get_game(chat_id)
+    if not game:
+        return
+
+    board = game["board"]
+    keyboard = []
+
+    for row in range(3):
+        buttons = []
+        for col in range(3):
+            index = row * 3 + col
+            label = board[index] if board[index] != " " else "▫️"
+            buttons.append(
+                InlineKeyboardButton(
+                    label,
+                    callback_data=f"ttt:{index}"
+                )
+            )
+        keyboard.append(buttons)
+
+    players = player_list(game)
+    current = players[game["turn"] % 2]
+
+    await message.reply_text(
+        f"❌ TIC-TAC-TOE ⭕\n\n"
+        f"Turn: {game['players'][current]} "
+        f"({game['symbols'][current]})",
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
+
+async def ttt_move(query):
+    chat_id = query.message.chat_id
+    game = get_game(chat_id)
+
+    if not game or game["phase"] != "playing":
+        await query.answer("Game ended!")
+        return
+
+    players = player_list(game)
+    current = players[game["turn"] % 2]
+    index = int(query.data.split(":")[1])
+
+    if query.from_user.id != current:
+        await query.answer("Not your turn!", show_alert=True)
+        return
+
+    if game["board"][index] != " ":
+        await query.answer("That box is occupied!")
+        return
+
+    symbol = game["symbols"][current]
+    game["board"][index] = symbol
+    await query.answer("Move recorded!")
+
+    board = game["board"]
+    wins = [
+        (0, 1, 2), (3, 4, 5), (6, 7, 8),
+        (0, 3, 6), (1, 4, 7), (2, 5, 8),
+        (0, 4, 8), (2, 4, 6),
+    ]
+
+    winner = any(
+        board[a] == board[b] == board[c] == symbol
+        for a, b, c in wins
+    )
+
+    if winner:
+        game["phase"] = "finished"
+        await query.message.reply_text(
+            f"🏆 {game['players'][current]} wins!"
+        )
+        return
+
+    if " " not in board:
+        game["phase"] = "finished"
+        await query.message.reply_text("🤝 It's a draw!")
+        return
+
+    game["turn"] += 1
+    await show_board(query.message, chat_id)
+
+
+async def start_rps(query):
+    chat_id = query.message.chat_id
+    game = games[chat_id]
+    game["moves"] = {}
+
+    keyboard = [[
+        InlineKeyboardButton("🪨 Rock", callback_data="rps:rock"),
+        InlineKeyboardButton("📄 Paper", callback_data="rps:paper"),
+        InlineKeyboardButton("✂️ Scissors", callback_data="rps:scissors"),
+    ]]
+
+    await query.message.reply_text(
+        "✊ ROCK PAPER SCISSORS\n\n"
+        "Both players choose secretly!",
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
+
+async def rps_move(query):
+    chat_id = query.message.chat_id
+    game = get_game(chat_id)
+
+    if not game or game["phase"] != "playing":
+        await query.answer("Game ended!")
+        return
+
+    user_id = query.from_user.id
+
+    if user_id not in game["players"]:
+        await query.answer("You are not playing!", show_alert=True)
+        return
+
+    if user_id in game["moves"]:
+        await query.answer("You already selected!", show_alert=True)
+        return
+
+    move = query.data.split(":")[1]
+    game["moves"][user_id] = move
+    await query.answer("Your choice is locked!")
+
+    if len(game["moves"]) < 2:
+        await query.message.reply_text(
+            f"✅ {game['players'][user_id]} has chosen."
+        )
+        return
+
+    players = player_list(game)
+    a, b = players
+    m1, m2 = game["moves"][a], game["moves"][b]
+
+    if m1 == m2:
+        result = "🤝 DRAW!"
+    elif (m1, m2) in [
+        ("rock", "scissors"),
+        ("paper", "rock"),
+        ("scissors", "paper"),
+    ]:
+        result = f"🏆 {game['players'][a]} wins!"
+    else:
+        result = f"🏆 {game['players'][b]} wins!"
+
+    game["phase"] = "finished"
+
+    await query.message.reply_text(
+        f"✊ RESULTS\n\n"
+        f"{game['players'][a]}: {m1}\n"
+        f"{game['players'][b]}: {m2}\n\n"
+        f"{result}"
     )
 
 
 async def open_vote(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
+    game = get_game(chat_id)
 
-    if chat_id not in games:
-        await update.message.reply_text("No game exists.")
+    if not game or game["phase"] not in ("playing", "tasks"):
+        await update.message.reply_text("No game ready for voting!")
         return
 
-    game = games[chat_id]
+    if game["type"] not in ("spy", "poison", "space"):
+        await update.message.reply_text(
+            "Voting is not available in this game."
+        )
+        return
 
-    if game["phase"] != "playing":
-        await update.message.reply_text("The game is not ready for voting.")
+    await create_vote(update.message, chat_id)
+
+
+async def create_vote(message, chat_id):
+    game = get_game(chat_id)
+    if not game:
         return
 
     game["phase"] = "voting"
     game["votes"] = {}
 
     keyboard = []
-
-    for user_id, name in game["players"].items():
+    for user_id, player_name in game["players"].items():
         keyboard.append([
             InlineKeyboardButton(
-                f"🗳 {name}",
-                callback_data=f"vote:{chat_id}:{user_id}"
+                f"🗳 {player_name}",
+                callback_data=f"vote:{user_id}"
             )
         ])
 
-    await update.message.reply_text(
-        "🗳 VOTING TIME!\n\n"
-        "Choose the player you suspect is the spy.\n"
-        "You can vote only once.",
-        reply_markup=InlineKeyboardMarkup(keyboard),
+    await message.reply_text(
+        "🗳️ VOTING TIME!\n\n"
+        "Choose the person you suspect!",
+        reply_markup=InlineKeyboardMarkup(keyboard)
     )
 
 
-async def handle_vote(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.callback_query
-
-    try:
-        _, chat_id_text, target_text = query.data.split(":")
-        chat_id = int(chat_id_text)
-        target_id = int(target_text)
-    except (ValueError, TypeError):
-        await query.answer("Invalid vote.", show_alert=True)
-        return
-
-    game = games.get(chat_id)
+async def vote(query):
+    chat_id = query.message.chat_id
+    game = get_game(chat_id)
 
     if not game or game["phase"] != "voting":
         await query.answer("Voting is closed!", show_alert=True)
         return
 
-    voter_id = query.from_user.id
+    voter = query.from_user.id
+    target = int(query.data.split(":")[1])
 
-    if voter_id not in game["players"]:
-        await query.answer("You are not a player!", show_alert=True)
+    if voter not in game["players"]:
+        await query.answer("You are not playing!", show_alert=True)
         return
 
-    if target_id not in game["players"]:
-        await query.answer("Invalid player!", show_alert=True)
+    if voter in game["votes"]:
+        await query.answer("You already voted!", show_alert=True)
         return
 
-    if voter_id in game["votes"]:
-        await query.answer("You have already voted!", show_alert=True)
-        return
-
-    if voter_id == target_id:
+    if voter == target:
         await query.answer("You cannot vote for yourself!", show_alert=True)
         return
 
-    game["votes"][voter_id] = target_id
-    await query.answer("Your vote has been recorded!")
+    game["votes"][voter] = target
+    await query.answer("Vote recorded!")
 
     if len(game["votes"]) == len(game["players"]):
-        await reveal_results(context, chat_id)
+        await finish_vote(query.message, chat_id)
 
 
-async def reveal_results(context: ContextTypes.DEFAULT_TYPE, chat_id: int):
-    game = games.get(chat_id)
-
+async def finish_vote(message, chat_id):
+    game = get_game(chat_id)
     if not game:
         return
 
-    game["phase"] = "finished"
-
     counts = Counter(game["votes"].values())
     highest = max(counts.values())
-    suspects = [
-        user_id for user_id, count in counts.items()
+    leaders = [
+        player for player, count in counts.items()
         if count == highest
     ]
 
-    spy_id = game["spy"]
-    spy_name = game["players"][spy_id]
-    normal_word, spy_word = game["words"]
+    result = "🗳️ VOTING RESULTS\n\n"
 
-    result = (
-        "🏁 SPY GAME RESULTS\n\n"
-        f"🕵️ Spy: {spy_name}\n"
-        f"🔐 Normal word: {normal_word}\n"
-        f"🔐 Spy word: {spy_word}\n\n"
-        "🗳 VOTE RESULTS\n"
+    for user_id, player_name in game["players"].items():
+        result += f"{player_name}: {counts.get(user_id, 0)} vote(s)\n"
+
+    if len(leaders) != 1:
+        result += "\n⚖️ Voting ended in a tie."
+        game["phase"] = "finished"
+        await message.reply_text(result)
+        return
+
+    selected = leaders[0]
+    key = game["type"]
+
+    if key == "spy":
+        secret = game["spy"]
+    elif key == "poison":
+        secret = game["poisoner"]
+    else:
+        secret = game["impostor"]
+
+    result += f"\n🔎 Selected: {game['players'][selected]}\n"
+
+    if selected == secret:
+        result += "🎉 The hidden player was found!"
+    else:
+        result += "❌ The hidden player escaped the vote!"
+
+    if key == "spy":
+        normal, different = game["words"]
+        result += (
+            f"\n\n🕵️ Spy: {game['players'][secret]}"
+            f"\nNormal word: {normal}"
+            f"\nSpy word: {different}"
+        )
+    elif key == "poison":
+        result += f"\n☠️ Poison holder: {game['players'][secret]}"
+    else:
+        result += f"\n🚨 Impostor: {game['players'][secret]}"
+
+    game["phase"] = "finished"
+    await message.reply_text(result)
+
+
+async def task_button(query):
+    chat_id = query.message.chat_id
+    game = get_game(chat_id)
+
+    if not game or game["phase"] != "tasks":
+        await query.answer("Tasks are closed!")
+        return
+
+    user_id = query.from_user.id
+
+    if user_id not in game["players"]:
+        await query.answer("You are not playing!")
+        return
+
+    if user_id == game["impostor"]:
+        await query.answer(
+            "You are the impostor! You cannot complete crew tasks.",
+            show_alert=True
+        )
+        return
+
+    if user_id in game["tasks"]:
+        await query.answer("You already completed your task!")
+        return
+
+    game["tasks"].add(user_id)
+    await query.answer("Task completed!")
+
+    crew = [
+        p for p in game["players"]
+        if p != game["impostor"]
+    ]
+
+    await query.message.reply_text(
+        f"🔧 Task completed by {game['players'][user_id]}!\n"
+        f"Progress: {len(game['tasks'])}/{len(crew)}"
     )
 
-    for user_id, name in game["players"].items():
-        result += f"\n{name}: {counts.get(user_id, 0)} vote(s)"
-
-    if len(suspects) == 1:
-        if suspects[0] == spy_id:
-            result += "\n\n🎉 THE PLAYERS FOUND THE SPY!"
-        else:
-            result += (
-                f"\n\n❌ The players voted for "
-                f"{game['players'][suspects[0]]}, not the spy."
-            )
-    else:
-        result += "\n\n⚖️ It's a tie! No single player was selected."
-
-    result += "\n\nUse /endgame to clear the game."
-
-    await context.bot.send_message(chat_id=chat_id, text=result)
+    if len(game["tasks"]) == len(crew):
+        game["phase"] = "finished"
+        await query.message.reply_text(
+            "🎉 CREWMATES WIN!\n\n"
+            "All tasks completed!\n"
+            f"Impostor: {game['players'][game['impostor']]}"
+        )
 
 
-async def end_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def meeting_button(query):
+    chat_id = query.message.chat_id
+    game = get_game(chat_id)
+
+    if not game or game["phase"] != "tasks":
+        await query.answer("Meeting unavailable!")
+        return
+
+    if query.from_user.id not in game["players"]:
+        await query.answer("You are not playing!")
+        return
+
+    await query.answer("Emergency meeting called!")
+    await create_vote(query.message, chat_id)
+
+
+async def players_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    game = get_game(update.effective_chat.id)
+
+    if not game:
+        await update.message.reply_text("No active game!")
+        return
+
+    message = "👥 CURRENT PLAYERS\n\n"
+
+    for i, player_name in enumerate(game["players"].values(), 1):
+        message += f"{i}. {player_name}\n"
+
+    await update.message.reply_text(message)
+
+
+async def cancel_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
 
     if chat_id not in games:
-        await update.message.reply_text("There is no game to end.")
+        await update.message.reply_text("No active game!")
+        return
+
+    game = games[chat_id]
+
+    if update.effective_user.id != game["creator"]:
+        await update.message.reply_text("Only the host can cancel!")
         return
 
     del games[chat_id]
+    await update.message.reply_text("❌ Game cancelled!")
 
-    await update.message.reply_text(
-        "🛑 SPY GAME ENDED!\n\n"
-        "Use /spy to create a new game."
-    )
+
+async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    data = query.data
+
+    if data.startswith("choose:"):
+        await choose_game(query, context, data.split(":")[1])
+    elif data == "join":
+        await join_game(query)
+    elif data == "begin":
+        await begin_game(query, context)
+    elif data == "cancel":
+        chat_id = query.message.chat_id
+        game = get_game(chat_id)
+
+        if not game:
+            await query.answer("No active game!")
+        elif query.from_user.id != game["creator"]:
+            await query.answer("Only host can cancel!", show_alert=True)
+        else:
+            del games[chat_id]
+            await query.answer("Game cancelled!")
+            await query.message.reply_text("❌ Game cancelled!")
+    elif data.startswith("card:"):
+        await pick_card(query)
+    elif data.startswith("treasure:"):
+        await pick_treasure(query)
+    elif data.startswith("ttt:"):
+        await ttt_move(query)
+    elif data.startswith("rps:"):
+        await rps_move(query)
+    elif data.startswith("vote:"):
+        await vote(query)
+    elif data == "task":
+        await task_button(query)
+    elif data == "meeting":
+        await meeting_button(query)
 
 
 def main():
     if not TOKEN:
-        raise RuntimeError("BOT_TOKEN environment variable is missing!")
+        raise RuntimeError("BOT_TOKEN is missing!")
 
     app = Application.builder().token(TOKEN).build()
 
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
-    app.add_handler(CommandHandler("spy", create_game))
-    app.add_handler(CommandHandler("join", join_game))
-    app.add_handler(CommandHandler("leave", leave_game))
-    app.add_handler(CommandHandler("players", show_players))
-    app.add_handler(CommandHandler("startgame", start_game))
+    app.add_handler(CommandHandler("challenge", challenge))
+    app.add_handler(CommandHandler("games", games_command))
+    app.add_handler(CommandHandler("players", players_command))
+    app.add_handler(CommandHandler("cancel", cancel_command))
     app.add_handler(CommandHandler("vote", open_vote))
-    app.add_handler(CommandHandler("endgame", end_game))
-    app.add_handler(
-        CallbackQueryHandler(handle_vote, pattern=r"^vote:")
-    )
 
-    print("🕵️ SPY GAME BOT IS RUNNING!")
+    app.add_handler(CallbackQueryHandler(callbacks))
+
+    print("🎮 VEGAPUNK CHALLENGE ARENA IS RUNNING!")
     app.run_polling()
 
 
