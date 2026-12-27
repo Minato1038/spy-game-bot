@@ -1,3 +1,4 @@
+
 import os
 import random
 import logging
@@ -12,312 +13,195 @@ from telegram.ext import (
 )
 
 logging.basicConfig(level=logging.INFO)
-
 TOKEN = os.getenv("BOT_TOKEN")
 
-# Players who have started the bot privately
-started_users = set()
+MIN_PLAYERS = 3
+MAX_PLAYERS = 9
 
-# One game per Telegram group
+started_users = set()
 games = {}
 
-# Large secret word bank
 WORDS = [
     # Anime
-    ("Naruto", "Sasuke"),
-    ("Gojo", "Geto"),
-    ("Luffy", "Zoro"),
-    ("Ichigo", "Rukia"),
-    ("Goku", "Vegeta"),
-    ("Light", "L"),
-    ("Tanjiro", "Zenitsu"),
-    ("Eren", "Armin"),
-    ("Kakashi", "Obito"),
-    ("Madara", "Hashirama"),
-    ("Itachi", "Shisui"),
-    ("Minato", "Tobirama"),
-    ("Jiraiya", "Orochimaru"),
-    ("Sakura", "Hinata"),
-    ("Nezuko", "Kanao"),
-    ("Sukuna", "Mahito"),
-    ("Megumi", "Yuta"),
-    ("Denji", "Aki"),
-    ("Power", "Makima"),
-    ("Killua", "Gon"),
-    ("Hisoka", "Chrollo"),
-    ("Natsu", "Gray"),
-    ("Asta", "Yuno"),
-    ("Rimuru", "Milim"),
-    ("Anya", "Yor"),
-    ("Levi", "Mikasa"),
-    ("Shanks", "Mihawk"),
-    ("Ace", "Sabo"),
-    ("Law", "Kid"),
-    ("Deku", "Bakugo"),
+    ("Naruto", "Sasuke"), ("Gojo", "Geto"),
+    ("Luffy", "Zoro"), ("Ichigo", "Rukia"),
+    ("Goku", "Vegeta"), ("Light", "L"),
+    ("Tanjiro", "Zenitsu"), ("Eren", "Armin"),
+    ("Kakashi", "Obito"), ("Madara", "Hashirama"),
+    ("Itachi", "Shisui"), ("Minato", "Tobirama"),
+    ("Jiraiya", "Orochimaru"), ("Sakura", "Hinata"),
+    ("Nezuko", "Kanao"), ("Sukuna", "Mahito"),
+    ("Megumi", "Yuta"), ("Denji", "Aki"),
+    ("Power", "Makima"), ("Killua", "Gon"),
+    ("Hisoka", "Chrollo"), ("Natsu", "Gray"),
+    ("Asta", "Yuno"), ("Anya", "Yor"),
+    ("Levi", "Mikasa"), ("Shanks", "Mihawk"),
+    ("Ace", "Sabo"), ("Law", "Kid"),
+    ("Deku", "Bakugo"), ("Rimuru", "Milim"),
+    ("All Might", "Endeavor"), ("L", "Near"),
 
-    # Superheroes and fictional characters
-    ("Batman", "Superman"),
-    ("Iron Man", "Captain America"),
-    ("Spider-Man", "Deadpool"),
-    ("Joker", "Riddler"),
-    ("Thor", "Loki"),
-    ("Hulk", "Abomination"),
-    ("Wonder Woman", "Supergirl"),
-    ("Flash", "Quicksilver"),
-    ("Black Panther", "Aquaman"),
-    ("Shrek", "Donkey"),
+    # Movies and superheroes
+    ("Batman", "Superman"), ("Iron Man", "Captain America"),
+    ("Spider-Man", "Deadpool"), ("Joker", "Riddler"),
+    ("Thor", "Loki"), ("Hulk", "Abomination"),
+    ("Flash", "Quicksilver"), ("Aquaman", "Namor"),
     ("Harry Potter", "Ron Weasley"),
-    ("Hermione", "Luna"),
-    ("Darth Vader", "Kylo Ren"),
-    ("Yoda", "Grogu"),
-    ("Elsa", "Anna"),
+    ("Hermione", "Luna"), ("Darth Vader", "Kylo Ren"),
+    ("Yoda", "Grogu"), ("Elsa", "Anna"),
+    ("Shrek", "Donkey"), ("Woody", "Buzz"),
 
-    # Food and drinks
-    ("Pizza", "Burger"),
-    ("Pasta", "Noodles"),
-    ("Coffee", "Tea"),
-    ("Milk", "Juice"),
-    ("Cake", "Cupcake"),
-    ("Ice Cream", "Milkshake"),
-    ("Chocolate", "Candy"),
-    ("Sandwich", "Burger"),
-    ("Dosa", "Idli"),
-    ("Samosa", "Kachori"),
-    ("Biryani", "Pulao"),
-    ("Mango", "Papaya"),
-    ("Apple", "Pear"),
-    ("Banana", "Plantain"),
-    ("Orange", "Lemon"),
-    ("Watermelon", "Muskmelon"),
-    ("Popcorn", "Nachos"),
-    ("French Fries", "Potato Wedges"),
-    ("Pancake", "Waffle"),
-    ("Donut", "Bagel"),
-    ("Honey", "Maple Syrup"),
-    ("Soup", "Stew"),
-    ("Cheese", "Butter"),
-    ("Yogurt", "Ice Cream"),
-    ("Coconut", "Pineapple"),
+    # Food
+    ("Pizza", "Burger"), ("Pasta", "Noodles"),
+    ("Coffee", "Tea"), ("Milk", "Juice"),
+    ("Cake", "Cupcake"), ("Ice Cream", "Milkshake"),
+    ("Chocolate", "Candy"), ("Sandwich", "Burger"),
+    ("Dosa", "Idli"), ("Samosa", "Kachori"),
+    ("Biryani", "Pulao"), ("Mango", "Papaya"),
+    ("Apple", "Pear"), ("Banana", "Plantain"),
+    ("Orange", "Lemon"), ("Watermelon", "Muskmelon"),
+    ("Popcorn", "Nachos"), ("Pancake", "Waffle"),
+    ("Donut", "Bagel"), ("Honey", "Maple Syrup"),
+    ("Soup", "Stew"), ("Cheese", "Butter"),
+    ("Yogurt", "Ice Cream"), ("Coconut", "Pineapple"),
+    ("French Fries", "Potato Wedges"), ("Burger", "Hot Dog"),
 
     # Animals
-    ("Lion", "Tiger"),
-    ("Cat", "Dog"),
-    ("Wolf", "Fox"),
-    ("Eagle", "Hawk"),
-    ("Shark", "Dolphin"),
-    ("Whale", "Octopus"),
-    ("Snake", "Lizard"),
-    ("Crocodile", "Alligator"),
-    ("Butterfly", "Moth"),
-    ("Penguin", "Panda"),
-    ("Horse", "Donkey"),
-    ("Rabbit", "Hare"),
-    ("Deer", "Antelope"),
-    ("Camel", "Llama"),
-    ("Frog", "Toad"),
-    ("Bee", "Wasp"),
-    ("Owl", "Bat"),
-    ("Peacock", "Parrot"),
-    ("Elephant", "Rhino"),
-    ("Giraffe", "Zebra"),
-    ("Chicken", "Duck"),
-    ("Goat", "Sheep"),
-    ("Mouse", "Rat"),
-    ("Seal", "Sea Lion"),
-    ("Turtle", "Tortoise"),
+    ("Lion", "Tiger"), ("Cat", "Dog"),
+    ("Wolf", "Fox"), ("Eagle", "Hawk"),
+    ("Shark", "Dolphin"), ("Whale", "Octopus"),
+    ("Snake", "Lizard"), ("Crocodile", "Alligator"),
+    ("Butterfly", "Moth"), ("Penguin", "Panda"),
+    ("Horse", "Donkey"), ("Rabbit", "Hare"),
+    ("Deer", "Antelope"), ("Camel", "Llama"),
+    ("Frog", "Toad"), ("Bee", "Wasp"),
+    ("Owl", "Bat"), ("Peacock", "Parrot"),
+    ("Elephant", "Rhino"), ("Giraffe", "Zebra"),
+    ("Chicken", "Duck"), ("Goat", "Sheep"),
+    ("Mouse", "Rat"), ("Seal", "Sea Lion"),
+    ("Turtle", "Tortoise"), ("Leopard", "Cheetah"),
 
     # Countries and places
-    ("India", "Pakistan"),
-    ("Japan", "China"),
-    ("France", "Italy"),
-    ("Germany", "Austria"),
-    ("Brazil", "Argentina"),
-    ("Canada", "USA"),
-    ("England", "Scotland"),
-    ("Nepal", "Bhutan"),
-    ("Egypt", "Greece"),
-    ("Australia", "New Zealand"),
-    ("Delhi", "Mumbai"),
-    ("Ahmedabad", "Surat"),
-    ("Tokyo", "Seoul"),
-    ("London", "Paris"),
-    ("Dubai", "Abu Dhabi"),
-    ("New York", "Los Angeles"),
-    ("Goa", "Kerala"),
-    ("Rajasthan", "Gujarat"),
-    ("Mount Everest", "K2"),
-    ("Sahara", "Gobi"),
+    ("India", "Pakistan"), ("Japan", "China"),
+    ("France", "Italy"), ("Germany", "Austria"),
+    ("Brazil", "Argentina"), ("Canada", "USA"),
+    ("England", "Scotland"), ("Nepal", "Bhutan"),
+    ("Egypt", "Greece"), ("Australia", "New Zealand"),
+    ("Delhi", "Mumbai"), ("Ahmedabad", "Surat"),
+    ("Tokyo", "Seoul"), ("London", "Paris"),
+    ("Dubai", "Abu Dhabi"), ("New York", "Los Angeles"),
+    ("Goa", "Kerala"), ("Rajasthan", "Gujarat"),
+    ("Mount Everest", "K2"), ("Sahara", "Gobi"),
 
     # Sports
-    ("Football", "Basketball"),
-    ("Cricket", "Baseball"),
-    ("Tennis", "Badminton"),
-    ("Hockey", "Rugby"),
-    ("Swimming", "Diving"),
-    ("Boxing", "Wrestling"),
-    ("Chess", "Ludo"),
-    ("Volleyball", "Handball"),
-    ("Formula 1", "MotoGP"),
-    ("Golf", "Mini Golf"),
-    ("Olympics", "Asian Games"),
-    ("Goalkeeper", "Defender"),
-    ("Referee", "Umpire"),
-    ("Stadium", "Arena"),
-    ("Bat", "Racket"),
+    ("Football", "Basketball"), ("Cricket", "Baseball"),
+    ("Tennis", "Badminton"), ("Hockey", "Rugby"),
+    ("Swimming", "Diving"), ("Boxing", "Wrestling"),
+    ("Chess", "Ludo"), ("Volleyball", "Handball"),
+    ("Formula 1", "MotoGP"), ("Golf", "Mini Golf"),
+    ("Olympics", "Asian Games"), ("Goalkeeper", "Defender"),
+    ("Referee", "Umpire"), ("Stadium", "Arena"),
+    ("Bat", "Racket"), ("Skating", "Skiing"),
 
     # Technology
-    ("Mobile", "Tablet"),
-    ("Laptop", "Computer"),
-    ("Instagram", "Snapchat"),
-    ("YouTube", "Netflix"),
-    ("Telegram", "WhatsApp"),
-    ("Keyboard", "Mouse"),
-    ("Camera", "Binoculars"),
-    ("Headphones", "Speakers"),
-    ("Clock", "Watch"),
-    ("Printer", "Scanner"),
-    ("Google", "Bing"),
-    ("Chrome", "Firefox"),
-    ("Android", "iOS"),
-    ("WiFi", "Bluetooth"),
-    ("USB", "Memory Card"),
-    ("Robot", "Android"),
-    ("Drone", "Helicopter"),
-    ("Microphone", "Megaphone"),
-    ("Projector", "Television"),
-    ("Charger", "Power Bank"),
+    ("Mobile", "Tablet"), ("Laptop", "Computer"),
+    ("Instagram", "Snapchat"), ("YouTube", "Netflix"),
+    ("Telegram", "WhatsApp"), ("Keyboard", "Mouse"),
+    ("Camera", "Binoculars"), ("Headphones", "Speakers"),
+    ("Clock", "Watch"), ("Printer", "Scanner"),
+    ("Google", "Bing"), ("Chrome", "Firefox"),
+    ("Android", "iOS"), ("WiFi", "Bluetooth"),
+    ("USB", "Memory Card"), ("Robot", "Android"),
+    ("Drone", "Helicopter"), ("Microphone", "Megaphone"),
+    ("Projector", "Television"), ("Charger", "Power Bank"),
 
     # Professions
-    ("Doctor", "Nurse"),
-    ("Teacher", "Professor"),
-    ("Police", "Detective"),
-    ("Pilot", "Captain"),
-    ("Chef", "Waiter"),
-    ("Artist", "Painter"),
-    ("Singer", "Musician"),
-    ("Actor", "Director"),
-    ("Scientist", "Researcher"),
-    ("Lawyer", "Judge"),
-    ("Farmer", "Gardener"),
-    ("Engineer", "Architect"),
-    ("Photographer", "Cameraman"),
-    ("Journalist", "Reporter"),
-    ("Firefighter", "Paramedic"),
-    ("Astronaut", "Pilot"),
-    ("Tailor", "Fashion Designer"),
-    ("Mechanic", "Electrician"),
-    ("Librarian", "Author"),
-    ("Security Guard", "Bodyguard"),
+    ("Doctor", "Nurse"), ("Teacher", "Professor"),
+    ("Police", "Detective"), ("Pilot", "Captain"),
+    ("Chef", "Waiter"), ("Artist", "Painter"),
+    ("Singer", "Musician"), ("Actor", "Director"),
+    ("Scientist", "Researcher"), ("Lawyer", "Judge"),
+    ("Farmer", "Gardener"), ("Engineer", "Architect"),
+    ("Photographer", "Cameraman"), ("Journalist", "Reporter"),
+    ("Firefighter", "Paramedic"), ("Astronaut", "Pilot"),
+    ("Tailor", "Fashion Designer"), ("Mechanic", "Electrician"),
+    ("Librarian", "Author"), ("Security Guard", "Bodyguard"),
 
-    # Nature and weather
-    ("Sun", "Moon"),
-    ("Earth", "Mars"),
-    ("Star", "Planet"),
-    ("Ocean", "River"),
-    ("Mountain", "Hill"),
-    ("Forest", "Jungle"),
-    ("Desert", "Beach"),
-    ("Rain", "Snow"),
-    ("Thunder", "Lightning"),
-    ("Summer", "Winter"),
-    ("Spring", "Autumn"),
-    ("Cloud", "Fog"),
-    ("Volcano", "Earthquake"),
-    ("Lake", "Pond"),
-    ("Waterfall", "Fountain"),
-    ("Flower", "Leaf"),
-    ("Rose", "Tulip"),
-    ("Cactus", "Bamboo"),
-    ("Storm", "Hurricane"),
-    ("Ice", "Steam"),
+    # Nature
+    ("Sun", "Moon"), ("Earth", "Mars"),
+    ("Star", "Planet"), ("Ocean", "River"),
+    ("Mountain", "Hill"), ("Forest", "Jungle"),
+    ("Desert", "Beach"), ("Rain", "Snow"),
+    ("Thunder", "Lightning"), ("Summer", "Winter"),
+    ("Spring", "Autumn"), ("Cloud", "Fog"),
+    ("Volcano", "Earthquake"), ("Lake", "Pond"),
+    ("Waterfall", "Fountain"), ("Flower", "Leaf"),
+    ("Rose", "Tulip"), ("Cactus", "Bamboo"),
+    ("Storm", "Hurricane"), ("Ice", "Steam"),
 
     # Everyday objects
-    ("Pencil", "Pen"),
-    ("Book", "Notebook"),
-    ("Chair", "Sofa"),
-    ("Bed", "Sofa"),
-    ("Mirror", "Window"),
-    ("Door", "Gate"),
-    ("Bottle", "Jar"),
-    ("Cup", "Mug"),
-    ("Plate", "Bowl"),
-    ("Spoon", "Fork"),
-    ("Knife", "Scissors"),
-    ("Umbrella", "Raincoat"),
-    ("Wallet", "Purse"),
-    ("Shoes", "Slippers"),
-    ("Shirt", "Jacket"),
-    ("Glasses", "Sunglasses"),
-    ("Comb", "Brush"),
-    ("Towel", "Blanket"),
-    ("Fan", "Air Conditioner"),
-    ("Key", "Lock"),
+    ("Pencil", "Pen"), ("Book", "Notebook"),
+    ("Chair", "Sofa"), ("Bed", "Sofa"),
+    ("Mirror", "Window"), ("Door", "Gate"),
+    ("Bottle", "Jar"), ("Cup", "Mug"),
+    ("Plate", "Bowl"), ("Spoon", "Fork"),
+    ("Knife", "Scissors"), ("Umbrella", "Raincoat"),
+    ("Wallet", "Purse"), ("Shoes", "Slippers"),
+    ("Shirt", "Jacket"), ("Glasses", "Sunglasses"),
+    ("Comb", "Brush"), ("Towel", "Blanket"),
+    ("Fan", "Air Conditioner"), ("Key", "Lock"),
 
-    # Buildings and transport
-    ("Car", "Bus"),
-    ("Train", "Metro"),
-    ("Airplane", "Helicopter"),
-    ("Ship", "Submarine"),
-    ("Bicycle", "Motorcycle"),
-    ("Hospital", "Clinic"),
-    ("Airport", "Railway Station"),
-    ("Hotel", "Restaurant"),
-    ("Library", "Bookstore"),
-    ("Museum", "Art Gallery"),
-    ("Castle", "Palace"),
-    ("School", "College"),
-    ("Temple", "Church"),
-    ("Bridge", "Tunnel"),
-    ("Taxi", "Auto Rickshaw"),
-    ("Truck", "Van"),
-    ("Boat", "Ferry"),
-    ("Elevator", "Escalator"),
-    ("Stadium", "Gym"),
-    ("Cinema", "Theatre"),
+    # Transport and buildings
+    ("Car", "Bus"), ("Train", "Metro"),
+    ("Airplane", "Helicopter"), ("Ship", "Submarine"),
+    ("Bicycle", "Motorcycle"), ("Hospital", "Clinic"),
+    ("Airport", "Railway Station"), ("Hotel", "Restaurant"),
+    ("Library", "Bookstore"), ("Museum", "Art Gallery"),
+    ("Castle", "Palace"), ("School", "College"),
+    ("Temple", "Church"), ("Bridge", "Tunnel"),
+    ("Taxi", "Auto Rickshaw"), ("Truck", "Van"),
+    ("Boat", "Ferry"), ("Elevator", "Escalator"),
+    ("Stadium", "Gym"), ("Cinema", "Theatre"),
 
-    # Fantasy and adventure
-    ("King", "Queen"),
-    ("Prince", "Princess"),
-    ("Sword", "Dagger"),
-    ("Shield", "Armor"),
-    ("Crown", "Throne"),
-    ("Pirate", "Ninja"),
-    ("Spy", "Detective"),
-    ("Vampire", "Werewolf"),
-    ("Ghost", "Zombie"),
-    ("Magic", "Science"),
-    ("Dragon", "Phoenix"),
-    ("Wizard", "Witch"),
-    ("Fairy", "Elf"),
-    ("Giant", "Troll"),
-    ("Mermaid", "Siren"),
-    ("Treasure", "Gold"),
-    ("Map", "Compass"),
-    ("Rocket", "Satellite"),
-    ("Kingdom", "Empire"),
-    ("Castle", "Fortress"),
+    # Fantasy
+    ("King", "Queen"), ("Prince", "Princess"),
+    ("Sword", "Dagger"), ("Shield", "Armor"),
+    ("Crown", "Throne"), ("Pirate", "Ninja"),
+    ("Spy", "Detective"), ("Vampire", "Werewolf"),
+    ("Ghost", "Zombie"), ("Magic", "Science"),
+    ("Dragon", "Phoenix"), ("Wizard", "Witch"),
+    ("Fairy", "Elf"), ("Giant", "Troll"),
+    ("Mermaid", "Siren"), ("Treasure", "Gold"),
+    ("Map", "Compass"), ("Rocket", "Satellite"),
+    ("Kingdom", "Empire"), ("Castle", "Fortress"),
 
     # General concepts
-    ("Dream", "Nightmare"),
-    ("Secret", "Mystery"),
-    ("Friend", "Enemy"),
-    ("Truth", "Lie"),
-    ("Silence", "Noise"),
-    ("Freedom", "Justice"),
-    ("Luck", "Destiny"),
-    ("War", "Battle"),
-    ("Love", "Friendship"),
-    ("Fear", "Surprise"),
-    ("Day", "Night"),
-    ("Morning", "Evening"),
-    ("Question", "Answer"),
-    ("Past", "Future"),
-    ("Success", "Victory"),
-    ("Rich", "Famous"),
-    ("Fire", "Smoke"),
-    ("Gold", "Silver"),
-    ("Diamond", "Ruby"),
-    ("Password", "Username"),
+    ("Dream", "Nightmare"), ("Secret", "Mystery"),
+    ("Friend", "Enemy"), ("Truth", "Lie"),
+    ("Silence", "Noise"), ("Freedom", "Justice"),
+    ("Luck", "Destiny"), ("War", "Battle"),
+    ("Love", "Friendship"), ("Fear", "Surprise"),
+    ("Day", "Night"), ("Morning", "Evening"),
+    ("Question", "Answer"), ("Past", "Future"),
+    ("Success", "Victory"), ("Rich", "Famous"),
+    ("Fire", "Smoke"), ("Gold", "Silver"),
+    ("Diamond", "Ruby"), ("Password", "Username"),
+
+    # More everyday words
+    ("Toothbrush", "Toothpaste"), ("Soap", "Shampoo"),
+    ("Pillow", "Cushion"), ("Curtain", "Blind"),
+    ("Refrigerator", "Freezer"), ("Oven", "Microwave"),
+    ("Washing Machine", "Dishwasher"), ("Stairs", "Ladder"),
+    ("Calendar", "Diary"), ("Newspaper", "Magazine"),
+    ("Ticket", "Passport"), ("Bank", "ATM"),
+    ("Market", "Shopping Mall"), ("Park", "Garden"),
+    ("Pool", "Pond"), ("Tent", "Hotel"),
+    ("Campfire", "Bonfire"), ("Ring", "Bracelet"),
+    ("Necklace", "Chain"), ("Helmet", "Cap"),
+    ("Gloves", "Socks"), ("Belt", "Tie"),
+    ("Remote", "Controller"), ("Battery", "Charger"),
+    ("Globe", "Map"), ("Bin", "Basket"),
+    ("Stove", "Grill"), ("Paint", "Ink"),
+    ("Glue", "Tape"),
 ]
 
 
@@ -332,9 +216,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         started_users.add(user.id)
         await update.message.reply_text(
             "🕵️ WELCOME TO SPY GAME!\n\n"
-            "You have activated the bot.\n"
-            "Now return to your game group and use /join.\n\n"
-            "Use /help for instructions."
+            "You are ready to play.\n"
+            "Return to your group and use /join.\n\n"
+            "Use /help for commands."
         )
     else:
         await update.message.reply_text(
@@ -345,16 +229,17 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "🕵️ SPY GAME COMMANDS\n\n"
-        "/spy - Create a new game\n"
+        "/spy - Create a game\n"
         "/join - Join the game\n"
         "/leave - Leave the lobby\n"
         "/players - Show players\n"
         "/startgame - Deal secret words\n"
         "/vote - Open voting\n"
         "/endgame - End the game\n\n"
-        "Minimum players: 5\n"
-        "Spies per round: 1\n"
-        "Everyone must privately send /start first."
+        "Minimum players: 3\n"
+        "Maximum players: 9\n"
+        "Spies per round: 1\n\n"
+        "Every player must privately send /start."
     )
 
 
@@ -362,9 +247,7 @@ async def create_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
 
     if chat_id in games:
-        await update.message.reply_text(
-            "A game already exists! Use /join."
-        )
+        await update.message.reply_text("A game already exists! Use /join.")
         return
 
     games[chat_id] = {
@@ -378,7 +261,8 @@ async def create_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "🕵️ SPY GAME CREATED!\n\n"
         "Use /join to enter.\n"
-        "Minimum 5 players required."
+        "Minimum: 3 players\n"
+        "Maximum: 9 players"
     )
 
 
@@ -398,8 +282,7 @@ async def join_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if user.id not in started_users:
         await update.message.reply_text(
-            "⚠️ First open my private chat and send /start.\n"
-            "Then return here and use /join."
+            "Open my private chat and send /start first."
         )
         return
 
@@ -407,11 +290,17 @@ async def join_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("You already joined!")
         return
 
+    if len(game["players"]) >= MAX_PLAYERS:
+        await update.message.reply_text(
+            "❌ Game is full! Maximum 9 players."
+        )
+        return
+
     game["players"][user.id] = player_name(user)
 
     await update.message.reply_text(
         f"✅ {player_name(user)} joined!\n"
-        f"Players: {len(game['players'])}"
+        f"Players: {len(game['players'])}/{MAX_PLAYERS}"
     )
 
 
@@ -426,9 +315,7 @@ async def leave_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
     game = games[chat_id]
 
     if game["phase"] != "lobby":
-        await update.message.reply_text(
-            "You cannot leave after the game starts."
-        )
+        await update.message.reply_text("You cannot leave after the game starts.")
         return
 
     if user_id not in game["players"]:
@@ -457,7 +344,7 @@ async def show_players(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for number, name in enumerate(players.values(), 1):
         message += f"{number}. {name}\n"
 
-    message += f"\nTotal players: {len(players)}"
+    message += f"\nTotal: {len(players)}/{MAX_PLAYERS}"
     await update.message.reply_text(message)
 
 
@@ -476,9 +363,9 @@ async def start_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     players = list(game["players"].keys())
 
-    if len(players) < 5:
+    if len(players) < MIN_PLAYERS:
         await update.message.reply_text(
-            f"❌ Minimum 5 players required.\n"
+            f"❌ Minimum {MIN_PLAYERS} players required.\n"
             f"Current players: {len(players)}"
         )
         return
@@ -497,7 +384,7 @@ async def start_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 text=(
                     "🕵️ SPY GAME — YOUR SECRET WORD\n\n"
                     f"🔐 YOUR WORD: {word}\n\n"
-                    "Do not reveal your word!"
+                    "Keep your word secret!"
                 ),
             )
         except Exception:
@@ -505,9 +392,9 @@ async def start_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if failed:
         await update.message.reply_text(
-            "❌ Could not send private messages to:\n"
+            "❌ Could not privately message:\n"
             + "\n".join(failed)
-            + "\n\nAsk these players to open the bot and send /start. "
+            + "\n\nAsk them to send /start to the bot. "
               "Then create a new game."
         )
         games.pop(chat_id, None)
@@ -561,13 +448,13 @@ async def open_vote(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def handle_vote(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    await query.answer()
 
     try:
         _, chat_id_text, target_text = query.data.split(":")
         chat_id = int(chat_id_text)
         target_id = int(target_text)
     except (ValueError, TypeError):
+        await query.answer("Invalid vote.", show_alert=True)
         return
 
     game = games.get(chat_id)
@@ -595,14 +482,13 @@ async def handle_vote(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     game["votes"][voter_id] = target_id
-
     await query.answer("Your vote has been recorded!")
 
     if len(game["votes"]) == len(game["players"]):
         await reveal_results(context, chat_id)
 
 
-async def reveal_results(context, chat_id):
+async def reveal_results(context: ContextTypes.DEFAULT_TYPE, chat_id: int):
     game = games.get(chat_id)
 
     if not game:
@@ -612,7 +498,6 @@ async def reveal_results(context, chat_id):
 
     counts = Counter(game["votes"].values())
     highest = max(counts.values())
-
     suspects = [
         user_id for user_id, count in counts.items()
         if count == highest
