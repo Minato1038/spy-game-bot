@@ -54,85 +54,46 @@ GAMES = {
 }
 
 WORDS = [
-    ("Naruto", "Sasuke"),
-    ("Luffy", "Zoro"),
-    ("Gojo", "Geto"),
-    ("Goku", "Vegeta"),
-    ("Ichigo", "Rukia"),
-    ("Eren", "Armin"),
-    ("Minato", "Kakashi"),
-    ("Madara", "Hashirama"),
-    ("Itachi", "Shisui"),
-    ("Tanjiro", "Zenitsu"),
-    ("Batman", "Superman"),
-    ("Iron Man", "Thor"),
-    ("Pizza", "Burger"),
-    ("Coffee", "Tea"),
-    ("Lion", "Tiger"),
-    ("Cat", "Dog"),
-    ("Japan", "China"),
-    ("India", "Nepal"),
-    ("Football", "Basketball"),
-    ("Chess", "Ludo"),
-    ("Doctor", "Nurse"),
-    ("Teacher", "Professor"),
-    ("Ocean", "River"),
-    ("Sun", "Moon"),
-    ("Laptop", "Computer"),
-    ("Telegram", "WhatsApp"),
-    ("Train", "Metro"),
-    ("Car", "Bus"),
-    ("Dragon", "Phoenix"),
-    ("Vampire", "Werewolf"),
-    ("King", "Queen"),
-    ("Pirate", "Ninja"),
-    ("Apple", "Pear"),
-    ("Mango", "Papaya"),
-    ("Shark", "Dolphin"),
-    ("Eagle", "Hawk"),
-    ("School", "College"),
-    ("Hotel", "Restaurant"),
-    ("Pencil", "Pen"),
-    ("Book", "Notebook"),
-    ("Winter", "Summer"),
-    ("Rain", "Snow"),
-    ("Rose", "Tulip"),
-    ("Wolf", "Fox"),
-    ("YouTube", "Netflix"),
-    ("Android", "iOS"),
-    ("Samosa", "Kachori"),
-    ("Dosa", "Idli"),
-    ("Biryani", "Pulao"),
-    ("Airport", "Station"),
-    ("Camera", "Binoculars"),
-    ("Clock", "Watch"),
-    ("Ghost", "Zombie"),
-    ("Wizard", "Witch"),
-    ("Castle", "Palace"),
-    ("River", "Lake"),
-    ("Mountain", "Hill"),
-    ("Guitar", "Piano"),
-    ("Singer", "Dancer"),
-    ("Rocket", "Satellite"),
-    ("Robot", "Android"),
-    ("Crocodile", "Alligator"),
-    ("Rabbit", "Hare"),
-    ("Butterfly", "Moth"),
-    ("Penguin", "Panda"),
-    ("Milk", "Juice"),
-    ("Cake", "Cupcake"),
-    ("Chocolate", "Candy"),
-    ("Pasta", "Noodles"),
-    ("New York", "London"),
-    ("Paris", "Rome"),
-    ("Google", "Bing"),
-    ("Instagram", "Snapchat"),
-    ("Keyboard", "Mouse"),
-    ("Fire", "Smoke"),
-    ("Gold", "Silver"),
-    ("Dream", "Nightmare"),
-    ("Friend", "Enemy"),
-    ("Day", "Night"),
+    ("Naruto", "Sasuke"), ("Luffy", "Zoro"),
+    ("Gojo", "Geto"), ("Goku", "Vegeta"),
+    ("Ichigo", "Rukia"), ("Eren", "Armin"),
+    ("Minato", "Kakashi"), ("Madara", "Hashirama"),
+    ("Itachi", "Shisui"), ("Tanjiro", "Zenitsu"),
+    ("Batman", "Superman"), ("Iron Man", "Thor"),
+    ("Pizza", "Burger"), ("Coffee", "Tea"),
+    ("Lion", "Tiger"), ("Cat", "Dog"),
+    ("Japan", "China"), ("India", "Nepal"),
+    ("Football", "Basketball"), ("Chess", "Ludo"),
+    ("Doctor", "Nurse"), ("Teacher", "Professor"),
+    ("Ocean", "River"), ("Sun", "Moon"),
+    ("Laptop", "Computer"), ("Telegram", "WhatsApp"),
+    ("Train", "Metro"), ("Car", "Bus"),
+    ("Dragon", "Phoenix"), ("Vampire", "Werewolf"),
+    ("King", "Queen"), ("Pirate", "Ninja"),
+    ("Apple", "Pear"), ("Mango", "Papaya"),
+    ("Shark", "Dolphin"), ("Eagle", "Hawk"),
+    ("School", "College"), ("Hotel", "Restaurant"),
+    ("Pencil", "Pen"), ("Book", "Notebook"),
+    ("Winter", "Summer"), ("Rain", "Snow"),
+    ("Rose", "Tulip"), ("Wolf", "Fox"),
+    ("YouTube", "Netflix"), ("Android", "iOS"),
+    ("Samosa", "Kachori"), ("Dosa", "Idli"),
+    ("Biryani", "Pulao"), ("Airport", "Station"),
+    ("Camera", "Binoculars"), ("Clock", "Watch"),
+    ("Ghost", "Zombie"), ("Wizard", "Witch"),
+    ("Castle", "Palace"), ("River", "Lake"),
+    ("Mountain", "Hill"), ("Guitar", "Piano"),
+    ("Singer", "Dancer"), ("Rocket", "Satellite"),
+    ("Robot", "Android"), ("Crocodile", "Alligator"),
+    ("Rabbit", "Hare"), ("Butterfly", "Moth"),
+    ("Penguin", "Panda"), ("Milk", "Juice"),
+    ("Cake", "Cupcake"), ("Chocolate", "Candy"),
+    ("Pasta", "Noodles"), ("New York", "London"),
+    ("Paris", "Rome"), ("Google", "Bing"),
+    ("Instagram", "Snapchat"), ("Keyboard", "Mouse"),
+    ("Fire", "Smoke"), ("Gold", "Silver"),
+    ("Dream", "Nightmare"), ("Friend", "Enemy"),
+    ("Day", "Night")
 ]
 
 EMOJIS = [
@@ -158,7 +119,6 @@ def db():
 
 def init_db():
     with db() as con:
-
         con.execute("""
             CREATE TABLE IF NOT EXISTS users(
                 user_id INTEGER PRIMARY KEY,
@@ -254,7 +214,6 @@ async def edit_game(context, game, text, keyboard=None):
             ),
             parse_mode="Markdown"
         )
-
     except BadRequest as exc:
         if "Message is not modified" not in str(exc):
             logging.warning("Edit failed: %s", exc)
@@ -267,6 +226,23 @@ def cancel_timer(game, key="timer"):
         task.cancel()
 
     game[key] = None
+
+
+def lobby_keyboard(game):
+    return [
+        [
+            InlineKeyboardButton(
+                "➕ Join",
+                callback_data=f"g:{game['id']}:join"
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                "▶️ Start Game",
+                callback_data=f"g:{game['id']}:start"
+            )
+        ]
+    ]
 
 
 # =========================
@@ -293,9 +269,7 @@ async def finish(context, game, text, winners=None):
     game["phase"] = "finished"
 
     with db() as con:
-
         for uid, name in game["players"].items():
-
             con.execute(
                 """
                 INSERT OR IGNORE INTO users(user_id, name)
@@ -349,14 +323,12 @@ def menu_keyboard():
 async def start(update, context):
 
     if update.effective_chat.type == "private":
-
         await update.message.reply_text(
             "🤖 VEGAPUNK CHALLENGE ARENA\n\n"
             "Use /challenge in a group to create a game.\n\n"
             "Open this private chat and press Start "
             "so I can send you secret roles and words."
         )
-
     else:
         remember_group(update.effective_chat)
 
@@ -384,7 +356,6 @@ async def challenge(update, context):
 
 
 async def help_command(update, context):
-
     await update.message.reply_text(
         "🎮 CHALLENGE ARENA\n\n"
         "/challenge - Game menu\n"
@@ -403,16 +374,12 @@ async def games_command(update, context):
     text = "🎮 AVAILABLE GAMES\n\n"
 
     for title, minimum, maximum in GAMES.values():
-        text += (
-            f"{title}\n"
-            f"Players: {minimum}-{maximum}\n\n"
-        )
+        text += f"{title}\nPlayers: {minimum}-{maximum}\n\n"
 
     await update.message.reply_text(text)
 
 
 async def rules_command(update, context):
-
     await update.message.reply_text(
         "📜 GAME RULES\n\n"
         "🎴 Mystery Cards: Avoid the losing card.\n\n"
@@ -442,7 +409,6 @@ async def profile_command(update, context):
         ).fetchone()
 
     played, wins = row or (0, 0)
-
     rate = round(wins / played * 100) if played else 0
 
     await update.message.reply_text(
@@ -507,7 +473,9 @@ async def players_command(update, context):
             f"Players: {len(game['players'])}\n\n"
         )
 
-    await update.message.reply_text(text) 
+    await update.message.reply_text(text)
+
+
 # =========================
 # GAME CREATION AND JOINING
 # =========================
@@ -554,13 +522,8 @@ async def choose_game(query, context, key):
         game,
         game_text(game) +
         f"\n\nMinimum: {minimum}\n"
-        f"Waiting for MAXIMUM {maximum} players.",
-        [[
-            InlineKeyboardButton(
-                "➕ Join",
-                callback_data=f"g:{gid}:join"
-            )
-        ]]
+        "Any joined player can start when the minimum is reached.",
+        lobby_keyboard(game)
     )
 
 
@@ -576,7 +539,7 @@ async def join_game(query, context, game):
         await query.answer("Already joined.")
         return
 
-    maximum = GAMES[game["type"]][2]
+    minimum, maximum = GAMES[game["type"]][1:]
 
     if len(game["players"]) >= maximum:
         await query.answer("Game full.", show_alert=True)
@@ -586,7 +549,8 @@ async def join_game(query, context, game):
 
     await query.answer("Joined!")
 
-    if len(game["players"]) == maximum:
+    if len(game["players"]) >= maximum:
+        game["phase"] = "starting"
 
         await edit_game(
             context,
@@ -597,26 +561,64 @@ async def join_game(query, context, game):
         await start_game(context, game)
 
     else:
-
         await edit_game(
             context,
             game,
             game_text(game) +
-            f"\n\nWaiting for {maximum - len(game['players'])} more player(s).",
-            [[
-                InlineKeyboardButton(
-                    "➕ Join",
-                    callback_data=f"g:{game['id']}:join"
-                )
-            ]]
+            f"\n\nMinimum: {minimum}\n"
+            f"Waiting for {maximum - len(game['players'])} more player(s).",
+            lobby_keyboard(game)
         )
 
 
+async def manual_start(query, context, game):
+
+    uid = query.from_user.id
+
+    if game["phase"] != "lobby":
+        await query.answer(
+            "This game has already started or closed.",
+            show_alert=True
+        )
+        return
+
+    if uid not in game["players"]:
+        await query.answer(
+            "Only joined players can start the game.",
+            show_alert=True
+        )
+        return
+
+    minimum = GAMES[game["type"]][1]
+
+    if len(game["players"]) < minimum:
+        await query.answer(
+            f"At least {minimum} players are required.",
+            show_alert=True
+        )
+        return
+
+    game["phase"] = "starting"
+
+    await query.answer("🚀 Starting game!")
+
+    await edit_game(
+        context,
+        game,
+        game_text(game) + "\n\n🚀 Game started!"
+    )
+
+    await start_game(context, game)
 # =========================
 # GAME START
 # =========================
 
 async def start_game(context, game):
+
+    if game["phase"] not in ("lobby", "starting"):
+        return
+
+    game["phase"] = "starting"
 
     key = game["type"]
     plist = player_ids(game)
@@ -641,15 +643,13 @@ async def start_game(context, game):
                 failed.append(uid)
 
         if failed:
-            game["phase"] = "dm_error"
-
             await edit_game(
                 context,
                 game,
-                "⚠️ Some players haven't started the bot privately.\n\n"
-                "Every player must open the bot and press Start "
-                "before secret words can be sent."
+                "⚠️ Some players haven't started the bot privately.\n"
+                "Every player must open the bot and press Start."
             )
+            await finish(context, game, "Game cancelled: private messages unavailable.")
             return
 
         game["secret"] = spy
@@ -671,11 +671,7 @@ async def start_game(context, game):
 
         for uid in plist:
             schedule_player(
-                context,
-                game,
-                uid,
-                "setup",
-                "setup_timers"
+                context, game, uid, "setup", "setup_timers"
             )
 
         await edit_game(
@@ -694,7 +690,6 @@ async def start_game(context, game):
         failed = []
 
         for uid in plist:
-
             role = (
                 "🚨 IMPOSTOR"
                 if uid == impostor
@@ -710,14 +705,13 @@ async def start_game(context, game):
                 failed.append(uid)
 
         if failed:
-            game["phase"] = "dm_error"
-
             await edit_game(
                 context,
                 game,
                 "⚠️ Some players haven't opened the bot privately.\n"
                 "They must press Start before secret roles can be sent."
             )
+            await finish(context, game, "Game cancelled: private messages unavailable.")
             return
 
         game["phase"] = "tasks"
@@ -726,11 +720,7 @@ async def start_game(context, game):
         for uid in plist:
             if uid != impostor:
                 schedule_player(
-                    context,
-                    game,
-                    uid,
-                    "task",
-                    "task_timers"
+                    context, game, uid, "task", "task_timers"
                 )
 
         await edit_game(
@@ -774,11 +764,7 @@ async def start_game(context, game):
 
         for uid in plist:
             schedule_player(
-                context,
-                game,
-                uid,
-                "rps",
-                "rps_timers"
+                context, game, uid, "rps", "rps_timers"
             )
 
         await show_rps(context, game)
@@ -1023,14 +1009,9 @@ async def show_ttt(context, game):
 def check_ttt(board, symbol):
 
     lines = [
-        (0, 1, 2),
-        (3, 4, 5),
-        (6, 7, 8),
-        (0, 3, 6),
-        (1, 4, 7),
-        (2, 5, 8),
-        (0, 4, 8),
-        (2, 4, 6)
+        (0, 1, 2), (3, 4, 5), (6, 7, 8),
+        (0, 3, 6), (1, 4, 7), (2, 5, 8),
+        (0, 4, 8), (2, 4, 6)
     ]
 
     return any(
@@ -1082,6 +1063,18 @@ async def resolve_rps(context, game):
 
     m1 = game["moves"][p1]
     m2 = game["moves"][p2]
+
+    if m1 == "timeout" or m2 == "timeout":
+        winner = p2 if m1 == "timeout" else p1
+
+        await finish(
+            context,
+            game,
+            f"⏰ Time expired!\n"
+            f"🏆 Winner: {game['players'][winner]}",
+            [winner]
+        )
+        return
 
     if m1 == m2:
         await finish(
@@ -1139,10 +1132,7 @@ async def timeout_task(
                 return
 
             await eliminate_player(
-                context,
-                game,
-                uid,
-                "⏰ Time expired"
+                context, game, uid, "⏰ Time expired"
             )
 
         elif mode == "setup":
@@ -1183,10 +1173,7 @@ async def timeout_task(
                 return
 
             await eliminate_player(
-                context,
-                game,
-                uid,
-                "⏰ Task timed out"
+                context, game, uid, "⏰ Task timed out"
             )
 
     except asyncio.CancelledError:
@@ -1295,10 +1282,13 @@ async def eliminate_player(context, game, uid, reason):
                 f"{game['players'][uid]} was eliminated."
             )
             # =========================
-# SPY AND SPACE VOTING
+# VOTING SYSTEM
 # =========================
 
 async def begin_vote(context, game):
+
+    if game["phase"] in ("finished", "voting"):
+        return
 
     game["phase"] = "voting"
     game["votes"] = {}
@@ -1321,31 +1311,11 @@ async def begin_vote(context, game):
     await edit_game(
         context,
         game,
-        "🗳️ VOTING PHASE\n\n"
-        "Vote for the suspected impostor.\n"
+        "🗳️ VOTING TIME!\n\n"
+        "Choose the player you suspect.\n"
         "You have 30 seconds.",
         keyboard
     )
-
-
-async def vote_command(update, context):
-
-    chat_id = update.effective_chat.id
-
-    candidates = [
-        g for g in games.values()
-        if g["chat_id"] == chat_id
-        and g["phase"] == "playing"
-        and g["type"] in ("spy", "space")
-    ]
-
-    if not candidates:
-        await update.message.reply_text(
-            "No Spy or Space game is ready for voting."
-        )
-        return
-
-    await begin_vote(context, candidates[-1])
 
 
 async def maybe_resolve_vote(context, game):
@@ -1360,311 +1330,293 @@ async def maybe_resolve_vote(context, game):
         if task and not task.done():
             task.cancel()
 
-    valid_votes = [
-        target for target in game["votes"].values()
-        if target is not None
-    ]
+    counts = Counter(
+        v for v in game["votes"].values()
+        if v is not None
+    )
 
-    if not valid_votes:
-        await finish(context, game, "No valid votes. Game ended.")
+    if not counts:
+        await finish(context, game, "🗳️ No votes were submitted.")
         return
 
-    counts = Counter(valid_votes)
     highest = max(counts.values())
-
-    leaders = [
+    suspects = [
         uid for uid, count in counts.items()
         if count == highest
     ]
 
-    if len(leaders) != 1:
-        await finish(context, game, "🤝 Voting tied!")
+    if len(suspects) != 1:
+        await finish(context, game, "🤝 Voting ended in a tie.")
         return
 
-    accused = leaders[0]
-    correct = accused == game.get("secret")
+    eliminated = suspects[0]
+    game["eliminated"].add(eliminated)
+    game["alive"].remove(eliminated)
 
-    if game["type"] == "spy":
+    if eliminated == game.get("secret"):
+        await finish(
+            context,
+            game,
+            f"🎉 The spy was caught!\n"
+            f"🕵️ {game['players'][eliminated]} was the spy!",
+            game["alive"]
+        )
+    else:
+        await finish(
+            context,
+            game,
+            f"❌ Wrong player!\n"
+            f"{game['players'][eliminated]} was not the spy."
+        )
 
-        if correct:
-            winners = [
-                uid for uid in game["players"]
-                if uid != game["secret"]
-            ]
 
-            await finish(
-                context,
-                game,
-                "🕵️ SPY CAUGHT!\n\n"
-                f"Spy: {game['players'][accused]}\n"
-                "🏆 The crew wins!",
-                winners
-            )
+async def vote_command(update, context):
 
-        else:
-            spy = game["secret"]
+    chat_id = update.effective_chat.id
+    uid = update.effective_user.id
 
-            await finish(
-                context,
-                game,
-                "❌ WRONG VOTE!\n\n"
-                f"{game['players'][accused]} was innocent.\n"
-                f"🕵️ Spy wins: {game['players'][spy]}",
-                [spy]
-            )
+    game = next(
+        (
+            g for g in games.values()
+            if g["chat_id"] == chat_id
+            and g["phase"] == "playing"
+            and g["type"] == "spy"
+            and uid in g["players"]
+        ),
+        None
+    )
 
-    elif game["type"] == "space":
+    if not game:
+        await update.message.reply_text(
+            "No active Spy game found."
+        )
+        return
 
-        if correct:
-            winners = [
-                uid for uid in game["players"]
-                if uid != game["secret"]
-            ]
-
-            await finish(
-                context,
-                game,
-                "🚀 IMPOSTOR EXPOSED!\n\n"
-                f"{game['players'][accused]} was the impostor.\n"
-                "🏆 Crewmates win!",
-                winners
-            )
-
-        else:
-            impostor = game["secret"]
-
-            await finish(
-                context,
-                game,
-                "❌ WRONG PERSON EJECTED!\n\n"
-                f"{game['players'][accused]} was innocent.\n"
-                f"🚨 Impostor wins: {game['players'][impostor]}",
-                [impostor]
-            )
+    await begin_vote(context, game)
 
 
 # =========================
-# GAME CALLBACK HANDLER
+# GAME CALLBACK ROUTER
 # =========================
 
 async def game_callback(query, context, parts):
 
     gid = parts[1]
     action = parts[2]
+    uid = query.from_user.id
 
     game = games.get(gid)
 
     if not game:
-        await query.answer("Game not found.", show_alert=True)
+        await query.answer(
+            "This game no longer exists.",
+            show_alert=True
+        )
         return
-
-    uid = query.from_user.id
 
     if action == "join":
         await join_game(query, context, game)
         return
 
+    if action == "start":
+        await manual_start(query, context, game)
+        return
+
     if uid not in game["players"]:
-        await query.answer("You are not in this game.", show_alert=True)
+        await query.answer(
+            "You are not a player in this game.",
+            show_alert=True
+        )
         return
 
     if game["phase"] == "finished":
-        await query.answer("Game ended.", show_alert=True)
+        await query.answer("This game has ended.")
         return
 
-    if action == "poison":
+    if action == "vote":
 
-        if game["phase"] != "poison_setup":
-            await query.answer("Setup ended.", show_alert=True)
+        if game["phase"] != "voting":
+            await query.answer("Voting is not active.")
             return
 
-        if uid in game["poisons"]:
-            await query.answer("Already selected.", show_alert=True)
+        if uid in game["votes"]:
+            await query.answer("You already voted.")
+            return
+
+        target = int(parts[3])
+
+        if target not in game["alive"]:
+            await query.answer("That player is unavailable.")
+            return
+
+        if target == uid:
+            await query.answer(
+                "You cannot vote for yourself.",
+                show_alert=True
+            )
+            return
+
+        game["votes"][uid] = target
+
+        await query.answer("Vote submitted!")
+        await maybe_resolve_vote(context, game)
+        return
+
+    if action == "setup":
+
+        if game["phase"] != "poison_setup":
+            await query.answer("Setup has ended.")
+            return
+
+        if uid in game["poisons"] or uid in game["setup_out"]:
+            await query.answer("You already submitted.")
             return
 
         index = int(parts[3])
-        game["poisons"][uid] = index
+        game["poisons"][uid] = EMOJIS[index]
 
         task = game.get("setup_timers", {}).get(uid)
+
         if task and not task.done():
             task.cancel()
 
-        await query.answer("Poison selected.")
+        await query.answer("Your poison is locked!")
 
-        done = (
+        if (
             len(game["poisons"]) + len(game["setup_out"])
-        )
-
-        if done >= len(game["players"]):
+            >= len(game["players"])
+        ):
             await start_poison_round(context, game)
-        else:
-            await edit_game(
-                context,
-                game,
-                "☠️ POISON SETUP\n\n"
-                f"Choices received: {done}/{len(game['players'])}\n"
-                "Waiting for the remaining players."
-            )
 
         return
 
     if action == "pick":
 
         if game["phase"] != "playing":
-            await query.answer("Not active.", show_alert=True)
+            await query.answer("Not your turn.")
             return
 
-        alive = game["alive"]
-        current = alive[game["turn"] % len(alive)]
-
-        if uid != current:
-            await query.answer("Not your turn.", show_alert=True)
+        if game["alive"][game["turn"]] != uid:
+            await query.answer("Wait for your turn.")
             return
 
         index = int(parts[3])
+        chosen = EMOJIS[index]
+        poison = game["poisons"].get(uid)
+
+        if chosen == poison:
+            await query.answer("☠️ You found your poison!")
+            await eliminate_player(
+                context, game, uid, "☠️ Poison discovered"
+            )
+            return
 
         cancel_timer(game)
+        game["turn"] += 1
 
-        if game["poisons"].get(uid) == index:
+        await query.answer("You survived this round!")
 
-            await query.answer("☠️ Poison selected!")
-
-            await eliminate_player(
-                context,
-                game,
-                uid,
-                "☠️ Chose their poison"
-            )
-
-        else:
-
-            await query.answer("Safe choice!")
-
-            game["turn"] = (
-                game["turn"] + 1
-            ) % len(game["alive"])
-
-            await show_poison_turn(
-                context,
-                game,
-                f"✅ {game['players'][uid]} survived."
-            )
-
+        await show_poison_turn(
+            context,
+            game,
+            f"✅ {game['players'][uid]} survived."
+        )
         return
 
     if action == "card":
 
         if game["phase"] != "playing":
-            await query.answer("Not active.")
+            await query.answer("Game is not active.")
             return
 
-        current = game["alive"][game["turn"] % len(game["alive"])]
-
-        if uid != current:
-            await query.answer("Not your turn.", show_alert=True)
+        if game["alive"][game["turn"]] != uid:
+            await query.answer("Wait for your turn.")
             return
 
-        number = int(parts[3])
+        choice = int(parts[3])
 
-        if number in game["used"]:
-            await query.answer("Already selected.")
+        if choice in game["used"]:
+            await query.answer("That card is already used.")
             return
 
-        game["used"].append(number)
         cancel_timer(game)
+        game["used"].append(choice)
 
-        if number == game["danger"]:
-
-            await query.answer("💥 Losing card!")
-
+        if choice == game["danger"]:
+            await query.answer("💀 You picked the losing card!")
             await eliminate_player(
-                context,
-                game,
-                uid,
-                "💥 Found the losing card"
+                context, game, uid, "💀 Mystery card"
             )
+            return
 
-        else:
+        game["turn"] += 1
 
-            await query.answer("Safe card!")
+        await query.answer("You survived!")
 
-            game["turn"] = (
-                game["turn"] + 1
-            ) % len(game["alive"])
-
-            await show_cards(
-                context,
-                game,
-                f"✅ {game['players'][uid]} survived."
-            )
-
+        await show_cards(
+            context,
+            game,
+            f"✅ {game['players'][uid]} survived."
+        )
         return
 
     if action == "box":
 
         if game["phase"] != "playing":
-            await query.answer("Not active.")
+            await query.answer("Game is not active.")
             return
 
-        current = game["alive"][game["turn"] % len(game["alive"])]
-
-        if uid != current:
-            await query.answer("Not your turn.", show_alert=True)
+        if game["alive"][game["turn"]] != uid:
+            await query.answer("Wait for your turn.")
             return
 
-        number = int(parts[3])
+        choice = int(parts[3])
 
-        if number in game["used"]:
-            await query.answer("Already opened.")
+        if choice in game["used"]:
+            await query.answer("This box was already opened.")
             return
 
-        game["used"].append(number)
         cancel_timer(game)
+        game["used"].append(choice)
 
-        if number == game["treasure"]:
-
-            await query.answer("🏆 Treasure found!")
-
+        if choice == game["treasure"]:
+            await query.answer("🏆 You found the treasure!")
             await finish(
                 context,
                 game,
-                f"🏴‍☠️ TREASURE FOUND!\n\n"
-                f"🏆 Winner: {game['players'][uid]}",
+                f"🏆 TREASURE FOUND!\n\n"
+                f"{game['players'][uid]} wins!",
                 [uid]
             )
+            return
 
-        else:
+        game["turn"] += 1
 
-            await query.answer("Empty box!")
+        await query.answer("📦 Empty box!")
 
-            game["turn"] = (
-                game["turn"] + 1
-            ) % len(game["alive"])
-
-            await show_treasure(
-                context,
-                game,
-                f"📦 {game['players'][uid]} found an empty box."
-            )
-
+        await show_treasure(
+            context,
+            game,
+            f"📦 {game['players'][uid]} found an empty box."
+        )
         return
 
     if action == "ttt":
 
         if game["phase"] != "playing":
-            await query.answer("Not active.")
+            await query.answer("Game is not active.")
             return
 
         current = player_ids(game)[game["turn"] % 2]
 
-        if uid != current:
-            await query.answer("Not your turn.", show_alert=True)
+        if current != uid:
+            await query.answer("Wait for your turn.")
             return
 
         pos = int(parts[3])
 
         if game["board"][pos].strip():
-            await query.answer("Cell already occupied.")
+            await query.answer("That square is occupied.")
             return
 
         cancel_timer(game)
@@ -1677,30 +1629,28 @@ async def game_callback(query, context, parts):
             await finish(
                 context,
                 game,
-                f"🏆 {game['players'][uid]} wins!",
+                f"🏆 {game['players'][uid]} wins Tic-Tac-Toe!",
                 [uid]
             )
+            return
 
-        elif all(x.strip() for x in game["board"]):
-
+        if all(x.strip() for x in game["board"]):
             await finish(context, game, "🤝 Tic-Tac-Toe draw!")
+            return
 
-        else:
-
-            game["turn"] = 1 - game["turn"]
-            await query.answer("Move saved.")
-            await show_ttt(context, game)
-
+        game["turn"] += 1
+        await query.answer("Move accepted.")
+        await show_ttt(context, game)
         return
 
     if action == "rps":
 
         if game["phase"] != "playing":
-            await query.answer("Not active.")
+            await query.answer("Game is not active.")
             return
 
         if uid in game["moves"]:
-            await query.answer("Already selected.")
+            await query.answer("You already submitted.")
             return
 
         move = parts[3]
@@ -1712,74 +1662,59 @@ async def game_callback(query, context, parts):
         game["moves"][uid] = move
 
         task = game.get("rps_timers", {}).get(uid)
+
         if task and not task.done():
             task.cancel()
 
-        await query.answer("Choice saved.")
+        await query.answer("Move submitted!")
 
         if len(game["moves"]) == 2:
             await resolve_rps(context, game)
-        else:
-            await edit_game(
-                context,
-                game,
-                "✊ ROCK PAPER SCISSORS\n\n"
-                "One player has submitted their choice.\n"
-                "Waiting for the other player."
-            )
 
         return
 
     if action == "task":
 
         if game["phase"] != "tasks":
-            await query.answer("Tasks are closed.")
+            await query.answer("Tasks are not active.")
             return
 
         if uid == game["secret"]:
-            await query.answer("Impostor cannot complete crew tasks.")
+            await query.answer(
+                "Impostors cannot complete crew tasks."
+            )
             return
 
         if uid in game["tasks"]:
-            await query.answer("Already completed.")
+            await query.answer("Task already completed.")
             return
 
         game["tasks"].add(uid)
 
         task = game.get("task_timers", {}).get(uid)
+
         if task and not task.done():
             task.cancel()
 
         await query.answer("Task completed!")
 
-        crew = [
-            p for p in game["players"]
-            if p != game["secret"]
-        ]
-
-        if all(p in game["tasks"] for p in crew):
-
+        if len(game["tasks"]) == len(game["alive"]) - 1:
             await finish(
                 context,
                 game,
-                "🎉 ALL TASKS COMPLETED!\n"
-                f"🏆 Crewmates win!",
-                crew
+                "🎉 All crew tasks completed!\n"
+                "The crew wins!",
+                [
+                    p for p in game["alive"]
+                    if p != game["secret"]
+                ]
             )
-
         else:
-
             await edit_game(
                 context,
                 game,
-                "🚀 SPACE IMPOSTOR\n\n"
-                f"Tasks completed: {len(game['tasks'])}/{len(crew)}",
-                [[
-                    InlineKeyboardButton(
-                        "🗳️ Emergency Meeting",
-                        callback_data=f"g:{gid}:meeting"
-                    )
-                ]]
+                f"🔧 Task completed by {game['players'][uid]}.\n"
+                f"Completed: {len(game['tasks'])}"
             )
 
         return
@@ -1790,74 +1725,35 @@ async def game_callback(query, context, parts):
             await query.answer("Meeting unavailable.")
             return
 
-        await query.answer("Meeting called!")
+        await query.answer("Emergency meeting called!")
         await begin_vote(context, game)
         return
 
-    if action == "vote":
-
-        if game["phase"] != "voting":
-            await query.answer("Voting closed.")
-            return
-
-        if uid in game["votes"]:
-            await query.answer("Already voted.")
-            return
-
-        target = int(parts[3])
-
-        if target not in game["alive"]:
-            await query.answer("Invalid target.")
-            return
-
-        game["votes"][uid] = target
-
-        task = game.get("vote_timers", {}).get(uid)
-        if task and not task.done():
-            task.cancel()
-
-        await query.answer("Vote recorded.")
-
-        await maybe_resolve_vote(context, game)
-        return
+    await query.answer("Unknown game action.")
 
 
 # =========================
-# ADMIN POLLS
+# ADMIN POLL SYSTEM
 # =========================
 
-async def adminhelp(update, context):
-
-    if not is_admin(update.effective_user.id):
-        return
-
-    await update.message.reply_text(
-        "🛠️ ADMIN COMMANDS\n\n"
-        "/adminpoll - Create a poll\n"
-        "/doneoptions - Finish options\n"
-        "/pollresults POLL_ID - View results\n"
-        "/closepoll POLL_ID - Close poll\n"
-        "/adminhelp - Admin help\n"
-        "/cancel GAME_ID - Cancel game"
-    )
-
-
-async def adminpoll(update, context):
+async def adminpoll_command(update, context):
 
     uid = update.effective_user.id
 
     if not is_admin(uid):
+        await update.message.reply_text("Admins only.")
         return
 
     poll_wizards[uid] = {
         "step": "question",
         "question": "",
         "options": [],
-        "selected": set()
+        "targets": []
     }
 
     await update.message.reply_text(
-        "📊 Send your poll question."
+        "📊 ADMIN POLL CREATOR\n\n"
+        "Send the poll question."
     )
 
 
@@ -1865,77 +1761,84 @@ async def adminpoll_text(update, context):
 
     uid = update.effective_user.id
 
-    if not is_admin(uid) or uid not in poll_wizards:
+    if uid not in poll_wizards:
         return
 
     wizard = poll_wizards[uid]
-    value = update.message.text.strip()
+    message = update.message.text.strip()
+
+    if not message:
+        return
 
     if wizard["step"] == "question":
 
-        wizard["question"] = value
+        wizard["question"] = message
         wizard["step"] = "options"
 
         await update.message.reply_text(
-            "Send options one by one.\n"
-            "Minimum 2, maximum 10.\n"
+            "Send your first poll option.\n"
+            "Send each option in a separate message.\n"
             "Use /doneoptions when finished."
         )
+        return
 
-    elif wizard["step"] == "options":
+    if wizard["step"] == "options":
 
         if len(wizard["options"]) >= 10:
             await update.message.reply_text(
-                "Maximum 10 options."
+                "Maximum 10 options allowed. Use /doneoptions."
             )
             return
 
-        wizard["options"].append(value)
+        wizard["options"].append(message)
 
         await update.message.reply_text(
-            f"Option saved: {len(wizard['options'])}/10"
+            f"Option added: {message}\n"
+            f"Total options: {len(wizard['options'])}"
         )
 
 
-async def doneoptions(update, context):
+async def doneoptions_command(update, context):
 
     uid = update.effective_user.id
 
-    if not is_admin(uid):
+    if not is_admin(uid) or uid not in poll_wizards:
+        await update.message.reply_text("No active poll creation.")
         return
 
-    wizard = poll_wizards.get(uid)
+    wizard = poll_wizards[uid]
 
-    if not wizard or wizard["step"] != "options":
-        await update.message.reply_text(
-            "Start with /adminpoll."
-        )
+    if wizard["step"] != "options":
+        await update.message.reply_text("Invalid poll step.")
         return
 
     if len(wizard["options"]) < 2:
         await update.message.reply_text(
-            "Add at least 2 options."
+            "Add at least two options first."
         )
         return
 
-    with db() as con:
-        groups = con.execute(
-            "SELECT chat_id,title FROM groups_seen ORDER BY title"
-        ).fetchall()
+    conn = sqlite3.connect(DB)
+    cur = conn.cursor()
+
+    cur.execute(
+        "SELECT chat_id, title FROM groups_seen"
+    )
+    groups = cur.fetchall()
+    conn.close()
 
     if not groups:
         await update.message.reply_text(
-            "No groups recorded. Use /start or /challenge "
-            "in a group first."
+            "No groups have been recorded yet."
         )
         return
 
-    wizard["step"] = "groups"
+    wizard["step"] = "targets"
 
     keyboard = [
         [
             InlineKeyboardButton(
-                f"☐ {title}",
+                f"☑️ {title}",
                 callback_data=f"polladmin:toggle:{chat_id}"
             )
         ]
@@ -1944,210 +1847,148 @@ async def doneoptions(update, context):
 
     keyboard.append([
         InlineKeyboardButton(
-            "📨 Send Poll",
+            "🚀 Send Poll",
             callback_data="polladmin:send"
         )
     ])
 
     await update.message.reply_text(
-        "Choose the groups for this poll:",
+        "Choose the groups where this poll should be sent.\n"
+        "Tap a group to select or deselect it.",
         reply_markup=InlineKeyboardMarkup(keyboard)
     )
 
 
-async def poll_admin_callback(query, context, parts):
+async def send_admin_poll(query, context):
 
     uid = query.from_user.id
 
-    if not is_admin(uid):
-        await query.answer("Admin only.", show_alert=True)
+    if not is_admin(uid) or uid not in poll_wizards:
+        await query.answer("Admins only.", show_alert=True)
         return
 
-    wizard = poll_wizards.get(uid)
+    wizard = poll_wizards[uid]
 
-    if not wizard or wizard["step"] != "groups":
-        await query.answer("Poll setup expired.", show_alert=True)
+    if wizard["step"] != "targets":
+        await query.answer("Poll setup expired.")
         return
 
-    action = parts[1]
+    if not wizard["targets"]:
+        await query.answer(
+            "Select at least one group.",
+            show_alert=True
+        )
+        return
 
-    if action == "toggle":
+    conn = sqlite3.connect(DB)
+    cur = conn.cursor()
 
-        chat_id = int(parts[2])
+    cur.execute(
+        """
+        INSERT INTO polls
+        (creator, question, options, targets, closed)
+        VALUES (?, ?, ?, ?, 0)
+        """,
+        (
+            uid,
+            wizard["question"],
+            json.dumps(wizard["options"]),
+            json.dumps(wizard["targets"])
+        )
+    )
 
-        if chat_id in wizard["selected"]:
-            wizard["selected"].remove(chat_id)
-        else:
-            wizard["selected"].add(chat_id)
+    poll_id = cur.lastrowid
+    conn.commit()
+    conn.close()
 
-        with db() as con:
-            groups = con.execute(
-                "SELECT chat_id,title FROM groups_seen ORDER BY title"
-            ).fetchall()
-
-        keyboard = []
-
-        for group_id, title in groups:
-
-            mark = (
-                "☑️" if group_id in wizard["selected"] else "☐"
-            )
-
-            keyboard.append([
-                InlineKeyboardButton(
-                    f"{mark} {title}",
-                    callback_data=f"polladmin:toggle:{group_id}"
-                )
-            ])
-
-        keyboard.append([
+    keyboard = [
+        [
             InlineKeyboardButton(
-                "📨 Send Poll",
-                callback_data="polladmin:send"
+                option,
+                callback_data=f"pollvote:{poll_id}:{i}"
             )
-        ])
+        ]
+        for i, option in enumerate(wizard["options"])
+    ]
 
-        await query.edit_message_reply_markup(
-            reply_markup=InlineKeyboardMarkup(keyboard)
-        )
+    sent = 0
 
-        await query.answer("Updated.")
-        return
+    for chat_id in wizard["targets"]:
 
-    if action == "send":
-
-        if not wizard["selected"]:
-            await query.answer(
-                "Select at least one group.",
-                show_alert=True
+        try:
+            await context.bot.send_message(
+                chat_id,
+                f"📊 POLL #{poll_id}\n\n"
+                f"{wizard['question']}",
+                reply_markup=InlineKeyboardMarkup(keyboard)
             )
-            return
+            sent += 1
 
-        poll_id = secrets.token_hex(3)
+        except (Forbidden, BadRequest):
+            continue
 
-        options = wizard["options"]
-        targets = list(wizard["selected"])
+    del poll_wizards[uid]
 
-        with db() as con:
-            con.execute(
-                """
-                INSERT INTO polls(
-                    poll_id, creator, question, options, targets, closed
-                )
-                VALUES (?, ?, ?, ?, ?, 0)
-                """,
-                (
-                    poll_id,
-                    uid,
-                    wizard["question"],
-                    json.dumps(options),
-                    json.dumps(targets)
-                )
-            )
-
-        sent = 0
-
-        for chat_id in targets:
-
-            keyboard = [
-                [
-                    InlineKeyboardButton(
-                        option,
-                        callback_data=f"pollvote:{poll_id}:{i}"
-                    )
-                ]
-                for i, option in enumerate(options)
-            ]
-
-            try:
-                await context.bot.send_message(
-                    chat_id=chat_id,
-                    text=(
-                        f"📊 POLL\n\n"
-                        f"{wizard['question']}\n\n"
-                        f"Poll ID: {poll_id}"
-                    ),
-                    reply_markup=InlineKeyboardMarkup(keyboard)
-                )
-
-                sent += 1
-
-            except Exception as exc:
-                logging.warning(
-                    "Poll delivery failed to %s: %s",
-                    chat_id,
-                    exc
-                )
-
-        del poll_wizards[uid]
-
-        await query.edit_message_text(
-            f"✅ Poll created!\n"
-            f"Poll ID: {poll_id}\n"
-            f"Sent to {sent}/{len(targets)} groups."
-        )
-
-        await query.answer()
-        return
+    await query.edit_message_text(
+        f"✅ Poll #{poll_id} created.\n"
+        f"Sent successfully to {sent} groups."
+    )
 
 
 async def poll_vote_callback(query, context, parts):
 
-    poll_id = parts[1]
+    poll_id = int(parts[1])
     option_no = int(parts[2])
     uid = query.from_user.id
-    chat_id = query.message.chat_id
 
-    with db() as con:
+    conn = sqlite3.connect(DB)
+    cur = conn.cursor()
 
-        row = con.execute(
-            """
-            SELECT options, targets, closed
-            FROM polls
-            WHERE poll_id = ?
-            """,
-            (poll_id,)
-        ).fetchone()
+    cur.execute(
+        "SELECT options, closed FROM polls WHERE poll_id=?",
+        (poll_id,)
+    )
+    result = cur.fetchone()
 
-        if not row:
-            await query.answer("Poll not found.", show_alert=True)
-            return
+    if not result:
+        conn.close()
+        await query.answer("Poll not found.")
+        return
 
-        options_json, targets_json, closed = row
+    options = json.loads(result[0])
+    closed = result[1]
 
-        options = json.loads(options_json)
-        targets = json.loads(targets_json)
+    if closed:
+        conn.close()
+        await query.answer("This poll is closed.")
+        return
 
-        if closed:
-            await query.answer("Poll closed.", show_alert=True)
-            return
+    if option_no < 0 or option_no >= len(options):
+        conn.close()
+        await query.answer("Invalid option.")
+        return
 
-        if chat_id not in targets:
-            await query.answer("This poll is not active here.", show_alert=True)
-            return
-
-        if option_no < 0 or option_no >= len(options):
-            await query.answer("Invalid option.", show_alert=True)
-            return
-
-        con.execute(
-            """
-            INSERT INTO poll_votes(poll_id,user_id,option_no)
-            VALUES(?,?,?)
-            ON CONFLICT(poll_id,user_id)
-            DO UPDATE SET option_no=excluded.option_no
-            """,
-            (poll_id, uid, option_no)
-        )
-
-    await query.answer(
-        f"Vote saved: {options[option_no]}"
+    cur.execute(
+        """
+        INSERT INTO poll_votes
+        (poll_id, user_id, option_no)
+        VALUES (?, ?, ?)
+        ON CONFLICT(poll_id, user_id)
+        DO UPDATE SET option_no=excluded.option_no
+        """,
+        (poll_id, uid, option_no)
     )
 
+    conn.commit()
+    conn.close()
 
-async def pollresults(update, context):
+    await query.answer("Your vote has been recorded!")
+
+
+async def pollresults_command(update, context):
 
     if not is_admin(update.effective_user.id):
+        await update.message.reply_text("Admins only.")
         return
 
     if not context.args:
@@ -2156,66 +1997,65 @@ async def pollresults(update, context):
         )
         return
 
-    poll_id = context.args[0]
+    try:
+        poll_id = int(context.args[0])
+    except ValueError:
+        await update.message.reply_text("Invalid poll ID.")
+        return
 
-    with db() as con:
+    conn = sqlite3.connect(DB)
+    cur = conn.cursor()
 
-        poll = con.execute(
-            """
-            SELECT question, options, closed
-            FROM polls
-            WHERE poll_id = ?
-            """,
-            (poll_id,)
-        ).fetchone()
-
-        votes = con.execute(
-            """
-            SELECT option_no, COUNT(*)
-            FROM poll_votes
-            WHERE poll_id = ?
-            GROUP BY option_no
-            """,
-            (poll_id,)
-        ).fetchall()
+    cur.execute(
+        "SELECT question, options, closed FROM polls WHERE poll_id=?",
+        (poll_id,)
+    )
+    poll = cur.fetchone()
 
     if not poll:
+        conn.close()
         await update.message.reply_text("Poll not found.")
         return
 
-    question, options_json, closed = poll
-    options = json.loads(options_json)
+    question, raw_options, closed = poll
+    options = json.loads(raw_options)
 
-    counts = dict(votes)
-    total = sum(counts.values())
-
-    text = (
-        f"📊 POLL RESULTS\n\n"
-        f"{question}\n"
-        f"Poll ID: {poll_id}\n"
-        f"Status: {'Closed' if closed else 'Open'}\n"
-        f"Total votes: {total}\n\n"
+    cur.execute(
+        """
+        SELECT option_no, COUNT(*)
+        FROM poll_votes
+        WHERE poll_id=?
+        GROUP BY option_no
+        """,
+        (poll_id,)
     )
 
+    counts = dict(cur.fetchall())
+    conn.close()
+
+    total = sum(counts.values())
+
+    lines = [
+        f"📊 POLL #{poll_id}",
+        question,
+        "",
+        f"Total votes: {total}",
+        f"Status: {'Closed' if closed else 'Open'}",
+        ""
+    ]
+
     for i, option in enumerate(options):
-
-        count = counts.get(i, 0)
-        percentage = (
-            round(count / total * 100, 1)
-            if total else 0
+        lines.append(
+            f"{i + 1}. {option}: {counts.get(i, 0)} votes"
         )
 
-        text += (
-            f"{i + 1}. {option}\n"
-            f"Votes: {count} ({percentage}%)\n\n"
-        )
-
-    await update.message.reply_text(text)
+    await update.message.reply_text("\n".join(lines))
 
 
-async def closepoll(update, context):
+async def closepoll_command(update, context):
 
     if not is_admin(update.effective_user.id):
+        await update.message.reply_text("Admins only.")
         return
 
     if not context.args:
@@ -2224,80 +2064,54 @@ async def closepoll(update, context):
         )
         return
 
-    poll_id = context.args[0]
-
-    with db() as con:
-        cursor = con.execute(
-            "UPDATE polls SET closed=1 WHERE poll_id=?",
-            (poll_id,)
-        )
-
-    if cursor.rowcount == 0:
-        await update.message.reply_text("Poll not found.")
-    else:
-        await update.message.reply_text(
-            f"🔒 Poll {poll_id} closed."
-        )
-
-
-# =========================
-# MAIN CALLBACK ROUTER
-# =========================
-
-async def callbacks(update, context):
-
-    query = update.callback_query
-    data = query.data or ""
-
     try:
+        poll_id = int(context.args[0])
+    except ValueError:
+        await update.message.reply_text("Invalid poll ID.")
+        return
 
-        if data.startswith("choose:"):
+    conn = sqlite3.connect(DB)
+    cur = conn.cursor()
 
-            key = data.split(":", 1)[1]
-            await choose_game(query, context, key)
-            return
+    cur.execute(
+        "UPDATE polls SET closed=1 WHERE poll_id=?",
+        (poll_id,)
+    )
 
-        if data.startswith("polladmin:"):
+    changed = cur.rowcount
+    conn.commit()
+    conn.close()
 
-            parts = data.split(":")
-            await poll_admin_callback(query, context, parts)
-            return
-
-        if data.startswith("pollvote:"):
-
-            parts = data.split(":")
-            await poll_vote_callback(query, context, parts)
-            return
-
-        if data.startswith("g:"):
-
-            parts = data.split(":")
-            await game_callback(query, context, parts)
-            return
-
-        await query.answer("Unknown action.")
-
-    except Exception:
-
-        logging.exception("Callback error")
-
-        try:
-            await query.answer(
-                "Something went wrong.",
-                show_alert=True
-            )
-        except Exception:
-            pass
+    await update.message.reply_text(
+        "✅ Poll closed."
+        if changed else "Poll not found."
+    )
 
 
 # =========================
-# ADMIN GAME CANCELLATION
+# ADMIN COMMANDS
 # =========================
+
+async def adminhelp_command(update, context):
+
+    if not is_admin(update.effective_user.id):
+        await update.message.reply_text("Admins only.")
+        return
+
+    await update.message.reply_text(
+        "🛠️ ADMIN COMMANDS\n\n"
+        "/adminpoll - Create a group poll\n"
+        "/doneoptions - Finish adding poll options\n"
+        "/pollresults ID - View poll results\n"
+        "/closepoll ID - Close a poll\n"
+        "/cancel ID - Cancel a game"
+    )
+
 
 async def cancel_command(update, context):
 
     if not is_admin(update.effective_user.id):
-        await update.message.reply_text("Admin only.")
+        await update.message.reply_text("Admins only.")
         return
 
     if not context.args:
@@ -2316,8 +2130,74 @@ async def cancel_command(update, context):
     await finish(
         context,
         game,
-        "🛑 Game cancelled by an admin."
+        "🛑 Game cancelled by an administrator."
     )
+
+    await update.message.reply_text("Game cancelled.")
+
+
+# =========================
+# MAIN CALLBACK ROUTER
+# =========================
+
+async def callbacks(update, context):
+
+    query = update.callback_query
+    data = query.data or ""
+
+    try:
+        if data.startswith("choose:"):
+            key = data.split(":", 1)[1]
+            await choose_game(query, context, key)
+            return
+
+        if data.startswith("g:"):
+            parts = data.split(":")
+            await game_callback(query, context, parts)
+            return
+
+        if data.startswith("pollvote:"):
+            parts = data.split(":")
+            await poll_vote_callback(query, context, parts)
+            return
+
+        if data.startswith("polladmin:toggle:"):
+
+            if not is_admin(query.from_user.id):
+                await query.answer("Admins only.")
+                return
+
+            chat_id = int(data.split(":")[2])
+            wizard = poll_wizards.get(query.from_user.id)
+
+            if not wizard:
+                await query.answer("Poll setup expired.")
+                return
+
+            if chat_id in wizard["targets"]:
+                wizard["targets"].remove(chat_id)
+            else:
+                wizard["targets"].append(chat_id)
+
+            await query.answer(
+                "Selection updated."
+            )
+            return
+
+        if data == "polladmin:send":
+            await send_admin_poll(query, context)
+            return
+
+        await query.answer("Unknown button.")
+
+    except (ValueError, IndexError):
+        await query.answer("Invalid button data.")
+    except Exception:
+        logging.exception("Callback error")
+        await query.answer(
+            "Something went wrong.",
+            show_alert=True
+        )
 
 
 # =========================
@@ -2327,27 +2207,36 @@ async def cancel_command(update, context):
 async def error_handler(update, context):
 
     logging.exception(
-        "Telegram bot error",
+        "Telegram bot error:",
         exc_info=context.error
     )
 
 
 # =========================
-# COMMAND MENUS
+# BOT COMMAND MENU
 # =========================
 
 async def post_init(application):
 
     public_commands = [
         BotCommand("start", "Start the bot"),
-        BotCommand("challenge", "Choose a game"),
-        BotCommand("games", "List games"),
+        BotCommand("challenge", "Create a game"),
+        BotCommand("games", "View available games"),
+        BotCommand("help", "Help"),
         BotCommand("rules", "Game rules"),
-        BotCommand("players", "Active games"),
-        BotCommand("profile", "Your profile"),
-        BotCommand("leaderboard", "Leaderboard"),
-        BotCommand("vote", "Start voting"),
-        BotCommand("help", "Help")
+        BotCommand("profile", "View your profile"),
+        BotCommand("leaderboard", "View leaderboard"),
+        BotCommand("players", "View players"),
+        BotCommand("vote", "Start Spy voting")
+    ]
+
+    admin_commands = public_commands + [
+        BotCommand("adminpoll", "Create an admin poll"),
+        BotCommand("doneoptions", "Finish poll options"),
+        BotCommand("pollresults", "View poll results"),
+        BotCommand("closepoll", "Close a poll"),
+        BotCommand("adminhelp", "Admin commands"),
+        BotCommand("cancel", "Cancel a game")
     ]
 
     await application.bot.set_my_commands(
@@ -2355,28 +2244,16 @@ async def post_init(application):
         scope=BotCommandScopeDefault()
     )
 
-    admin_commands = public_commands + [
-        BotCommand("adminpoll", "Create a poll"),
-        BotCommand("doneoptions", "Finish poll options"),
-        BotCommand("pollresults", "Poll results"),
-        BotCommand("closepoll", "Close poll"),
-        BotCommand("adminhelp", "Admin commands"),
-        BotCommand("cancel", "Cancel a game")
-    ]
-
     for admin_id in BOT_ADMINS:
-
         try:
             await application.bot.set_my_commands(
                 admin_commands,
                 scope=BotCommandScopeChat(chat_id=admin_id)
             )
-
-        except Exception as exc:
-            logging.warning(
-                "Could not set admin menu for %s: %s",
-                admin_id,
-                exc
+        except Exception:
+            logging.exception(
+                "Could not set admin commands for %s",
+                admin_id
             )
 
 
@@ -2393,46 +2270,89 @@ def main():
 
     init_db()
 
-    app = (
+    application = (
         Application.builder()
         .token(TOKEN)
         .post_init(post_init)
         .build()
     )
 
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("challenge", challenge))
-    app.add_handler(CommandHandler("help", help_command))
-    app.add_handler(CommandHandler("games", games_command))
-    app.add_handler(CommandHandler("rules", rules_command))
-    app.add_handler(CommandHandler("profile", profile_command))
-    app.add_handler(CommandHandler("leaderboard", leaderboard))
-    app.add_handler(CommandHandler("players", players_command))
-    app.add_handler(CommandHandler("vote", vote_command))
+    application.add_handler(
+        CommandHandler("start", start)
+    )
 
-    app.add_handler(CommandHandler("adminpoll", adminpoll))
-    app.add_handler(CommandHandler("doneoptions", doneoptions))
-    app.add_handler(CommandHandler("pollresults", pollresults))
-    app.add_handler(CommandHandler("closepoll", closepoll))
-    app.add_handler(CommandHandler("adminhelp", adminhelp))
-    app.add_handler(CommandHandler("cancel", cancel_command))
+    application.add_handler(
+        CommandHandler("challenge", challenge)
+    )
 
-    app.add_handler(
+    application.add_handler(
+        CommandHandler("help", help_command)
+    )
+
+    application.add_handler(
+        CommandHandler("games", games_command)
+    )
+
+    application.add_handler(
+        CommandHandler("rules", rules_command)
+    )
+
+    application.add_handler(
+        CommandHandler("profile", profile_command)
+    )
+
+    application.add_handler(
+        CommandHandler("leaderboard", leaderboard)
+    )
+
+    application.add_handler(
+        CommandHandler("players", players_command)
+    )
+
+    application.add_handler(
+        CommandHandler("vote", vote_command)
+    )
+
+    application.add_handler(
+        CommandHandler("adminpoll", adminpoll_command)
+    )
+
+    application.add_handler(
+        CommandHandler("doneoptions", doneoptions_command)
+    )
+
+    application.add_handler(
+        CommandHandler("pollresults", pollresults_command)
+    )
+
+    application.add_handler(
+        CommandHandler("closepoll", closepoll_command)
+    )
+
+    application.add_handler(
+        CommandHandler("adminhelp", adminhelp_command)
+    )
+
+    application.add_handler(
+        CommandHandler("cancel", cancel_command)
+    )
+
+    application.add_handler(
+        CallbackQueryHandler(callbacks)
+    )
+
+    application.add_handler(
         MessageHandler(
-            filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE,
+            filters.TEXT & ~filters.COMMAND,
             adminpoll_text
         )
     )
 
-    app.add_handler(
-        CallbackQueryHandler(callbacks)
-    )
+    application.add_error_handler(error_handler)
 
-    app.add_error_handler(error_handler)
+    logging.info("Game bot is starting...")
 
-    logging.info("VEGAPUNK CHALLENGE ARENA is running.")
-
-    app.run_polling(
+    application.run_polling(
         allowed_updates=Update.ALL_TYPES
     )
 
